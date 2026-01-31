@@ -6,6 +6,7 @@ import { useMidiStore } from "./midiStore";
 import { vertexShader, fragmentShader } from "./shaders";
 
 export function WebGLCanvas() {
+  console.log("[WebGL] WebGLCanvas component mounted");
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -29,14 +30,17 @@ export function WebGLCanvas() {
 
   // Initialize Three.js
   useEffect(() => {
+    console.log("[WebGL] useEffect running, containerRef:", containerRef.current);
     if (!containerRef.current) return;
 
     const container = containerRef.current;
     const width = container.clientWidth;
     const height = container.clientHeight;
+    console.log("[WebGL] Container size:", width, "x", height);
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
+    console.log("[WebGL] Renderer created");
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -52,34 +56,76 @@ export function WebGLCanvas() {
     camera.position.z = 1;
     cameraRef.current = camera;
 
-    // Create placeholder video textures
-    const createVideoTexture = () => {
+    // Create video elements for later use
+    const createVideoElement = () => {
       const video = document.createElement("video");
       video.loop = true;
       video.muted = true;
       video.playsInline = true;
       video.crossOrigin = "anonymous";
-      
-      const texture = new THREE.VideoTexture(video);
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.generateMipmaps = false;
-      
-      return { video, texture };
+      return video;
     };
 
-    const deckA = createVideoTexture();
-    const deckB = createVideoTexture();
-    videoARef.current = deckA.video;
-    videoBRef.current = deckB.video;
+    videoARef.current = createVideoElement();
+    videoBRef.current = createVideoElement();
+
+    // Create initial textures from canvas (test pattern)
+    const createTestPatternTexture = (label: string) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        // Gradient background
+        const gradient = ctx.createLinearGradient(0, 0, 512, 512);
+        gradient.addColorStop(0, "#1a1a2e");
+        gradient.addColorStop(0.5, "#16213e");
+        gradient.addColorStop(1, "#0f3460");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Grid pattern
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.lineWidth = 1;
+        for (let x = 0; x < 512; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, 512);
+          ctx.stroke();
+        }
+        for (let y = 0; y < 512; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(512, y);
+          ctx.stroke();
+        }
+
+        // Center text
+        ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+        ctx.font = "bold 24px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText(`Deck ${label}`, 256, 240);
+        ctx.font = "14px system-ui";
+        ctx.fillText("Press B to browse media", 256, 280);
+      }
+      
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.needsUpdate = true;
+      return texture;
+    };
+
+    const textureA = createTestPatternTexture("A");
+    const textureB = createTestPatternTexture("B");
 
     // Shader material
     const material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms: {
-        uDeckA: { value: deckA.texture },
-        uDeckB: { value: deckB.texture },
+        uDeckA: { value: textureA },
+        uDeckB: { value: textureB },
         uStyle: { value: 0.5 },
         uEmotion: { value: 0.5 },
         uDetail: { value: 0.5 },
@@ -113,21 +159,24 @@ export function WebGLCanvas() {
       const elapsed = (Date.now() - startTime) / 1000;
       material.uniforms.uTime.value = elapsed;
       
-      // Update video textures
-      if (deckA.video.readyState >= deckA.video.HAVE_CURRENT_DATA) {
-        deckA.texture.needsUpdate = true;
+      // Update video textures if they're VideoTextures with data
+      const uDeckA = material.uniforms.uDeckA.value;
+      const uDeckB = material.uniforms.uDeckB.value;
+      
+      if (uDeckA instanceof THREE.VideoTexture && videoARef.current) {
+        if (videoARef.current.readyState >= videoARef.current.HAVE_CURRENT_DATA) {
+          uDeckA.needsUpdate = true;
+        }
       }
-      if (deckB.video.readyState >= deckB.video.HAVE_CURRENT_DATA) {
-        deckB.texture.needsUpdate = true;
+      if (uDeckB instanceof THREE.VideoTexture && videoBRef.current) {
+        if (videoBRef.current.readyState >= videoBRef.current.HAVE_CURRENT_DATA) {
+          uDeckB.needsUpdate = true;
+        }
       }
       
       renderer.render(scene, camera);
     };
     animate();
-
-    // Load a test pattern if no video
-    loadTestPattern(deckA.texture);
-    loadTestPattern(deckB.texture);
 
     return () => {
       window.removeEventListener("resize", handleResize);
@@ -174,12 +223,14 @@ export function WebGLCanvas() {
   // Load media when clip changes
   useEffect(() => {
     if (activeClipA && materialRef.current) {
+      console.log("[WebGL] Loading Deck A:", activeClipA);
       loadMedia(activeClipA, videoARef.current, materialRef.current.uniforms.uDeckA);
     }
   }, [activeClipA]);
 
   useEffect(() => {
     if (activeClipB && materialRef.current) {
+      console.log("[WebGL] Loading Deck B:", activeClipB);
       loadMedia(activeClipB, videoBRef.current, materialRef.current.uniforms.uDeckB);
     }
   }, [activeClipB]);
@@ -210,13 +261,29 @@ function loadMedia(
   video: HTMLVideoElement | null, 
   uniform: { value: THREE.Texture }
 ) {
+  console.log("[WebGL] loadMedia called with path:", path);
+  console.log("[WebGL] isVideoUrl:", isVideoUrl(path), "isImageUrl:", isImageUrl(path));
+  
   // Check if it's a video first (more specific check)
   if (isVideoUrl(path)) {
     if (video) {
-      // Direct video URL (e.g., from Pexels)
+      // Pause any existing video
+      video.pause();
+      
+      // Set up video source
       video.src = path;
       video.crossOrigin = "anonymous";
       video.load();
+      
+      // Create a VideoTexture from the video element
+      const videoTexture = new THREE.VideoTexture(video);
+      videoTexture.minFilter = THREE.LinearFilter;
+      videoTexture.magFilter = THREE.LinearFilter;
+      videoTexture.generateMipmaps = false;
+      
+      // Assign the video texture to the uniform
+      uniform.value = videoTexture;
+      
       video.play().catch((e) => {
         console.log("[WebGL] Video autoplay blocked:", e);
       });
@@ -224,17 +291,22 @@ function loadMedia(
     }
   } else if (isImageUrl(path)) {
     // Load image
+    console.log("[WebGL] Creating TextureLoader for image...");
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin("anonymous");
     loader.load(
       path,
       (texture) => {
+        console.log("[WebGL] Image texture created successfully");
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
+        texture.needsUpdate = true;
         uniform.value = texture;
-        console.log("[WebGL] Loaded image:", path);
+        console.log("[WebGL] Loaded image and set uniform:", path);
       },
-      undefined,
+      (progress) => {
+        console.log("[WebGL] Loading progress:", progress);
+      },
       (error) => {
         console.error("[WebGL] Failed to load image:", path, error);
       }
@@ -247,59 +319,22 @@ function loadMedia(
     }
   } else if (video) {
     // Local folder path (e.g., /loops/loop_01)
+    video.pause();
     const videoPath = `${path}/original.mp4`;
     video.src = videoPath;
     video.load();
+    
+    const videoTexture = new THREE.VideoTexture(video);
+    videoTexture.minFilter = THREE.LinearFilter;
+    videoTexture.magFilter = THREE.LinearFilter;
+    videoTexture.generateMipmaps = false;
+    uniform.value = videoTexture;
+    
     video.play().catch((e) => {
       console.log("[WebGL] Video autoplay blocked");
     });
     console.log("[WebGL] Loading local video:", videoPath);
   }
-}
-
-// Create a test pattern texture when no video is loaded
-function loadTestPattern(texture: THREE.Texture) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-
-  // Gradient background
-  const gradient = ctx.createLinearGradient(0, 0, 512, 512);
-  gradient.addColorStop(0, "#1a1a2e");
-  gradient.addColorStop(0.5, "#16213e");
-  gradient.addColorStop(1, "#0f3460");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Grid pattern
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
-  ctx.lineWidth = 1;
-  for (let x = 0; x < 512; x += 32) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 512);
-    ctx.stroke();
-  }
-  for (let y = 0; y < 512; y += 32) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
-    ctx.stroke();
-  }
-
-  // Center text
-  ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
-  ctx.font = "bold 24px system-ui";
-  ctx.textAlign = "center";
-  ctx.fillText("No Video Loaded", 256, 256);
-  ctx.font = "14px system-ui";
-  ctx.fillText("Press BROWSE to load media", 256, 290);
-
-  // Update texture
-  texture.image = canvas;
-  texture.needsUpdate = true;
 }
 
 // Default export for dynamic import

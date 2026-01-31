@@ -283,11 +283,19 @@ void main() {
   // Apply emotion
   color = applyEmotion(color, uEmotion);
   
-  // Apply detail
-  color = applyDetail(color, uv, uCrossfade < 0.5 ? uDeckA : uDeckB, uDetail);
+  // Apply detail - select texture based on crossfade (can't use ternary with samplers)
+  if (uCrossfade < 0.5) {
+    color = applyDetail(color, uv, uDeckA, uDetail);
+  } else {
+    color = applyDetail(color, uv, uDeckB, uDetail);
+  }
   
-  // Apply glitch
-  color = applyGlitch(color, uv, uCrossfade < 0.5 ? uDeckA : uDeckB, uGlitch);
+  // Apply glitch - select texture based on crossfade
+  if (uCrossfade < 0.5) {
+    color = applyGlitch(color, uv, uDeckA, uGlitch);
+  } else {
+    color = applyGlitch(color, uv, uDeckB, uGlitch);
+  }
   
   gl_FragColor = vec4(color, 1.0);
 }

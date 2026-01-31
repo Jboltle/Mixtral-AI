@@ -111,6 +111,7 @@ export function BrowseModal() {
   const handleLoad = useCallback(() => {
     const item = items[selectedIndex];
     if (item) {
+      console.log("[Browse] Loading to Deck", targetDeck, "URL:", item.url);
       setActiveClip(targetDeck, item.url);
       setBrowseOpen(false);
     }
