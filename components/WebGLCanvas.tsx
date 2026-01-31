@@ -298,3 +298,6 @@ function loadTestPattern(texture: THREE.Texture) {
   texture.image = canvas;
   texture.needsUpdate = true;
 }
+
+// Default export for dynamic import
+export default WebGLCanvas;

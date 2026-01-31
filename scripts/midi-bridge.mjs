@@ -13,11 +13,51 @@ import easymidi from "easymidi";
 import { WebSocketServer } from "ws";
 import fs from "fs";
 import path from "path";
+import winston from "winston";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Winston Logger Setup
+// ─────────────────────────────────────────────────────────────────────────────
+
+const logger = winston.createLogger({
+  level: "debug",
+  format: winston.format.combine(
+    winston.format.timestamp({ format: "HH:mm:ss.SSS" }),
+    winston.format.printf(({ timestamp, level, message }) => {
+      const levelColors = {
+        error: "\x1b[31m",   // red
+        warn: "\x1b[33m",    // yellow
+        info: "\x1b[36m",    // cyan
+        debug: "\x1b[90m",   // gray
+      };
+      const color = levelColors[level] || "\x1b[37m";
+      const reset = "\x1b[0m";
+      return `${color}[${timestamp}] [${level.toUpperCase()}]${reset} ${message}`;
+    })
+  ),
+  transports: [
+    new winston.transports.Console(),
+    new winston.transports.File({ 
+      filename: "midi-debug.log",
+      format: winston.format.combine(
+        winston.format.timestamp(),
+        winston.format.json()
+      )
+    })
+  ],
+});
 
 const MATCH = (process.env.MIDI_MATCH || "party").toLowerCase();
 const POLL_MS = 750;
 const WS_PORT = Number(process.env.MIDI_WS_PORT || 8787);
 const MAPPING_FILE = path.join(process.cwd(), "midi-mapping.json");
+
+logger.info("=".repeat(60));
+logger.info("MIDI Bridge Starting");
+logger.info(`Looking for device containing: "${MATCH}"`);
+logger.info(`WebSocket port: ${WS_PORT}`);
+logger.info(`Mapping file: ${MAPPING_FILE}`);
+logger.info("=".repeat(60));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // State (normalized 0..1)
@@ -52,12 +92,17 @@ function loadMapping() {
   if (fs.existsSync(MAPPING_FILE)) {
     try {
       mapping = JSON.parse(fs.readFileSync(MAPPING_FILE, "utf-8"));
-      console.log(`[MIDI] Loaded mapping: ${Object.keys(mapping.controls).length} controls`);
+      const controlCount = Object.keys(mapping.controls).length;
+      logger.info(`Loaded mapping: ${controlCount} controls from ${mapping.device || "unknown device"}`);
+      
+      // Log all control names for debugging
+      const controlNames = Object.values(mapping.controls).map(c => c.name);
+      logger.debug(`Control names: ${controlNames.join(", ")}`);
     } catch (e) {
-      console.log("[MIDI] No valid mapping file, using defaults");
+      logger.error(`Failed to parse mapping file: ${e.message}`);
     }
   } else {
-    console.log("[MIDI] No mapping file found, using defaults");
+    logger.warn("No mapping file found at " + MAPPING_FILE);
   }
 }
 
@@ -75,12 +120,17 @@ function buildLookup() {
     const name = ctrl.name?.toUpperCase() || "";
     
     if (ctrl.type === "cc") {
-      ccLookup[`${ctrl.channel}_${ctrl.controller}`] = name;
+      const lookupKey = `${ctrl.channel}_${ctrl.controller}`;
+      ccLookup[lookupKey] = name;
+      logger.debug(`CC Mapping: ch${ctrl.channel} ctrl${ctrl.controller} → ${name}`);
     } else if (ctrl.type === "noteon") {
-      noteLookup[`${ctrl.channel}_${ctrl.note}`] = name;
+      const lookupKey = `${ctrl.channel}_${ctrl.note}`;
+      noteLookup[lookupKey] = name;
+      logger.debug(`Note Mapping: ch${ctrl.channel} note${ctrl.note} → ${name}`);
     }
   }
   
+  logger.info(`Built lookup: ${Object.keys(ccLookup).length} CC, ${Object.keys(noteLookup).length} Notes`);
   return { ccLookup, noteLookup };
 }
 
@@ -91,6 +141,7 @@ let { ccLookup, noteLookup } = buildLookup();
 // ─────────────────────────────────────────────────────────────────────────────
 
 const wss = new WebSocketServer({ port: WS_PORT });
+let clientCount = 0;
 
 function broadcast() {
   const msg = JSON.stringify({ t: Date.now(), state });
@@ -102,11 +153,17 @@ function broadcast() {
 }
 
 wss.on("connection", (ws) => {
-  console.log("[WS] Client connected");
+  clientCount++;
+  logger.info(`WebSocket client connected (total: ${clientCount})`);
   ws.send(JSON.stringify({ t: Date.now(), state }));
+  
+  ws.on("close", () => {
+    clientCount--;
+    logger.info(`WebSocket client disconnected (total: ${clientCount})`);
+  });
 });
 
-console.log(`[WS] Server running on ws://localhost:${WS_PORT}`);
+logger.info(`WebSocket server running on ws://localhost:${WS_PORT}`);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -130,7 +187,7 @@ function attach(name) {
   state.deviceName = name;
   activeInput = new easymidi.Input(name);
 
-  console.log(`[MIDI] Connected to: ${name}`);
+  logger.info(`✓ Connected to MIDI device: ${name}`);
 
   // Control Change (knobs/faders)
   activeInput.on("cc", (msg) => {
@@ -138,16 +195,35 @@ function attach(name) {
     const name = ccLookup[key];
     const v = clamp01(msg.value / 127);
 
+    // Log every CC event
+    logger.debug(`CC: ch${msg.channel} ctrl${msg.controller} val=${msg.value} (${v.toFixed(3)}) → ${name || "UNMAPPED"}`);
+
     // Map known controls to state
-    if (name?.includes("STYLE")) targets.style = v;
-    else if (name?.includes("EMOTION")) targets.emotion = v;
-    else if (name?.includes("DETAIL")) targets.detail = v;
-    else if (name?.includes("MOTION")) targets.motion = v;
-    else if (name?.includes("CROSS") || name?.includes("FADE")) targets.crossfade = v;
+    if (name?.includes("STYLE")) {
+      targets.style = v;
+      logger.info(`STYLE → ${v.toFixed(3)}`);
+    }
+    else if (name?.includes("EMOTION")) {
+      targets.emotion = v;
+      logger.info(`EMOTION → ${v.toFixed(3)}`);
+    }
+    else if (name?.includes("DETAIL")) {
+      targets.detail = v;
+      logger.info(`DETAIL → ${v.toFixed(3)}`);
+    }
+    else if (name?.includes("MOTION")) {
+      targets.motion = v;
+      logger.info(`MOTION → ${v.toFixed(3)}`);
+    }
+    else if (name?.includes("CROSS") || name?.includes("FADE")) {
+      targets.crossfade = v;
+      logger.info(`CROSSFADE → ${v.toFixed(3)}`);
+    }
     else if (name?.includes("JOG") || name?.includes("SCRATCH")) {
       // Jog wheels add impulse
       const impulse = Math.abs(v - 0.5) * 2;
       targets.scratch = clamp01(targets.scratch + impulse * 0.3);
+      logger.info(`SCRATCH impulse → ${targets.scratch.toFixed(3)}`);
     }
   });
 
@@ -158,27 +234,40 @@ function attach(name) {
     const key = `${msg.channel}_${msg.note}`;
     const name = noteLookup[key];
 
+    // Log every note event
+    logger.debug(`NOTE ON: ch${msg.channel} note${msg.note} vel=${msg.velocity} → ${name || "UNMAPPED"}`);
+
     if (name?.includes("FREEZE")) {
       state.freeze = !state.freeze;
+      logger.info(`FREEZE toggled → ${state.freeze}`);
       broadcast();
     } else if (name?.includes("GLITCH")) {
       state.glitch = 1;
+      logger.info(`GLITCH triggered`);
     } else if (name?.includes("SNAPSHOT") || name?.includes("SNAP")) {
       state.snapshot++;
+      logger.info(`SNAPSHOT triggered (count: ${state.snapshot})`);
       broadcast();
     } else if (name?.includes("NEXT") && name?.includes("A")) {
       state.nextA++;
+      logger.info(`NEXT_A triggered (count: ${state.nextA})`);
       broadcast();
     } else if (name?.includes("NEXT") && name?.includes("B")) {
       state.nextB++;
+      logger.info(`NEXT_B triggered (count: ${state.nextB})`);
       broadcast();
     }
+  });
+
+  // Note Off
+  activeInput.on("noteoff", (msg) => {
+    logger.debug(`NOTE OFF: ch${msg.channel} note${msg.note}`);
   });
 }
 
 function detach() {
   if (!activeInput) return;
-  console.log(`[MIDI] Disconnected: ${activeName}`);
+  logger.warn(`Disconnected from MIDI device: ${activeName}`);
   state.connected = false;
   state.deviceName = "";
   try {
@@ -208,7 +297,9 @@ setInterval(() => {
   if (key !== lastInputsKey) {
     lastInputsKey = key;
     if (inputs.length) {
-      console.log(`[MIDI] Available: ${inputs.join(", ")}`);
+      logger.info(`Available MIDI devices: ${inputs.join(", ")}`);
+    } else {
+      logger.warn("No MIDI devices found");
     }
   }
 
@@ -226,6 +317,7 @@ setInterval(() => {
 // Main loop: smooth values, decay impulses, broadcast
 // ─────────────────────────────────────────────────────────────────────────────
 
+let frameCount = 0;
 setInterval(() => {
   // Smooth continuous values
   state.style = lerp(state.style, targets.style, SMOOTH);
@@ -239,6 +331,12 @@ setInterval(() => {
   state.glitch = lerp(state.glitch, 0, 0.25);
 
   broadcast();
+  
+  // Log state periodically (every 5 seconds)
+  frameCount++;
+  if (frameCount % 300 === 0) {
+    logger.debug(`State: style=${state.style.toFixed(2)} emotion=${state.emotion.toFixed(2)} detail=${state.detail.toFixed(2)} motion=${state.motion.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
+  }
 }, 16); // ~60fps
 
-console.log("[MIDI] Bridge started, waiting for controller...");
+logger.info("MIDI Bridge ready, waiting for controller...");

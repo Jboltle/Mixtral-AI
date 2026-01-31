@@ -1,281 +1,341 @@
 {
   "device": "Party Mix MKII",
   "controls": {
+    "cc_ch15_0": {
+      "name": "BROWSE_KNOB",
+      "type": "cc",
+      "channel": 15,
+      "controller": 0,
+      "description": "Browse knob rotation"
+    },
     "cc_ch0_6": {
-      "name": "CONTROL_1",
+      "name": "TREBLE_A",
       "type": "cc",
       "channel": 0,
-      "controller": 6
+      "controller": 6,
+      "description": "Deck A Treble (not used for effects)"
     },
     "cc_ch1_6": {
-      "name": "CONTROL_2",
+      "name": "TREBLE_B",
       "type": "cc",
       "channel": 1,
-      "controller": 6
+      "controller": 6,
+      "description": "Deck B Treble (not used for effects)"
     },
     "cc_ch0_23": {
-      "name": "CONTROL_3",
+      "name": "BASS_A",
       "type": "cc",
       "channel": 0,
-      "controller": 23
+      "controller": 23,
+      "description": "Deck A Bass knob (not used for effects)"
     },
     "cc_ch1_23": {
-      "name": "CONTROL_4",
+      "name": "BASS_B",
       "type": "cc",
       "channel": 1,
-      "controller": 23
-    },
-    "cc_ch15_0": {
-      "name": "CONTROL_5",
-      "type": "cc",
-      "channel": 15,
-      "controller": 0
-    },
-    "noteon_ch15_7": {
-      "name": "PAD_6",
-      "type": "noteon",
-      "channel": 15,
-      "note": 7
-    },
-    "cc_ch0_25": {
-      "name": "CONTROL_7",
-      "type": "cc",
-      "channel": 0,
-      "controller": 25
-    },
-    "cc_ch1_25": {
-      "name": "CONTROL_8",
-      "type": "cc",
-      "channel": 1,
-      "controller": 25
-    },
-    "noteon_ch15_2": {
-      "name": "PAD_9",
-      "type": "noteon",
-      "channel": 15,
-      "note": 2
-    },
-    "noteon_ch15_3": {
-      "name": "PAD_10",
-      "type": "noteon",
-      "channel": 15,
-      "note": 3
-    },
-    "cc_ch15_12": {
-      "name": "CONTROL_11",
-      "type": "cc",
-      "channel": 15,
-      "controller": 12
-    },
-    "noteon_ch0_27": {
-      "name": "PAD_12",
-      "type": "noteon",
-      "channel": 0,
-      "note": 27
-    },
-    "noteon_ch1_27": {
-      "name": "PAD_13",
-      "type": "noteon",
-      "channel": 1,
-      "note": 27
+      "controller": 23,
+      "description": "Deck B Bass knob (not used for effects)"
     },
     "cc_ch0_9": {
-      "name": "CONTROL_14",
+      "name": "FILTER_A",
       "type": "cc",
       "channel": 0,
-      "controller": 9
-    },
-    "noteon_ch15_50": {
-      "name": "PAD_15",
-      "type": "noteon",
-      "channel": 15,
-      "note": 50
-    },
-    "noteon_ch4_14": {
-      "name": "PAD_16",
-      "type": "noteon",
-      "channel": 4,
-      "note": 14
-    },
-    "noteon_ch4_11": {
-      "name": "PAD_17",
-      "type": "noteon",
-      "channel": 4,
-      "note": 11
-    },
-    "noteon_ch4_15": {
-      "name": "PAD_18",
-      "type": "noteon",
-      "channel": 4,
-      "note": 15
-    },
-    "noteon_ch4_0": {
-      "name": "PAD_19",
-      "type": "noteon",
-      "channel": 4,
-      "note": 0
-    },
-    "noteon_ch4_20": {
-      "name": "PAD_20",
-      "type": "noteon",
-      "channel": 4,
-      "note": 20
-    },
-    "noteon_ch4_21": {
-      "name": "PAD_21",
-      "type": "noteon",
-      "channel": 4,
-      "note": 21
-    },
-    "noteon_ch4_22": {
-      "name": "PAD_22",
-      "type": "noteon",
-      "channel": 4,
-      "note": 22
-    },
-    "noteon_ch4_23": {
-      "name": "PAD_23",
-      "type": "noteon",
-      "channel": 4,
-      "note": 23
-    },
-    "noteon_ch0_2": {
-      "name": "PAD_24",
-      "type": "noteon",
-      "channel": 0,
-      "note": 2
-    },
-    "noteon_ch0_1": {
-      "name": "PAD_25",
-      "type": "noteon",
-      "channel": 0,
-      "note": 1
-    },
-    "noteon_ch0_0": {
-      "name": "PAD_26",
-      "type": "noteon",
-      "channel": 0,
-      "note": 0
-    },
-    "cc_ch0_28": {
-      "name": "CONTROL_27",
-      "type": "cc",
-      "channel": 0,
-      "controller": 28
-    },
-    "cc_ch1_28": {
-      "name": "CONTROL_28",
-      "type": "cc",
-      "channel": 1,
-      "controller": 28
-    },
-    "cc_ch1_24": {
-      "name": "CONTROL_29",
-      "type": "cc",
-      "channel": 1,
-      "controller": 24
-    },
-    "cc_ch1_26": {
-      "name": "CONTROL_30",
-      "type": "cc",
-      "channel": 1,
-      "controller": 26
+      "controller": 9,
+      "description": "Deck A Filter knob"
     },
     "cc_ch1_9": {
-      "name": "CONTROL_31",
+      "name": "FILTER_B",
       "type": "cc",
       "channel": 1,
-      "controller": 9
+      "controller": 9,
+      "description": "Deck B Filter knob"
     },
-    "noteon_ch5_20": {
-      "name": "PAD_32",
-      "type": "noteon",
-      "channel": 5,
-      "note": 20
+    "cc_ch0_24": {
+      "name": "STYLE",
+      "type": "cc",
+      "channel": 0,
+      "controller": 24,
+      "description": "Deck A Knob 1 → Style (Anime ↔ Sketch)"
     },
-    "noteon_ch5_21": {
-      "name": "PAD_33",
-      "type": "noteon",
-      "channel": 5,
-      "note": 21
+    "cc_ch0_25": {
+      "name": "DETAIL",
+      "type": "cc",
+      "channel": 0,
+      "controller": 25,
+      "description": "Deck A Knob 2 → Detail (Soft ↔ Sharp)"
     },
-    "noteon_ch5_22": {
-      "name": "PAD_34",
-      "type": "noteon",
-      "channel": 5,
-      "note": 22
+    "cc_ch0_26": {
+      "name": "FX_A",
+      "type": "cc",
+      "channel": 0,
+      "controller": 26,
+      "description": "Deck A Knob 3 → Extra FX"
     },
-    "noteon_ch5_23": {
-      "name": "PAD_35",
-      "type": "noteon",
-      "channel": 5,
-      "note": 23
+    "cc_ch1_25": {
+      "name": "MOTION",
+      "type": "cc",
+      "channel": 1,
+      "controller": 25,
+      "description": "Deck B Knob 2 → Motion (Static ↔ Dynamic)"
     },
-    "noteon_ch5_14": {
-      "name": "PAD_36",
-      "type": "noteon",
-      "channel": 5,
-      "note": 14
+    "cc_ch0_28": {
+      "name": "VOLUME_A",
+      "type": "cc",
+      "channel": 0,
+      "controller": 28,
+      "description": "Deck A Volume fader"
+    },
+    "cc_ch1_28": {
+      "name": "VOLUME_B",
+      "type": "cc",
+      "channel": 1,
+      "controller": 28,
+      "description": "Deck B Volume fader"
     },
     "cc_ch15_8": {
-      "name": "CONTROL_37",
+      "name": "CROSSFADE",
       "type": "cc",
       "channel": 15,
-      "controller": 8
-    },
-    "noteon_ch5_11": {
-      "name": "PAD_38",
-      "type": "noteon",
-      "channel": 5,
-      "note": 11
-    },
-    "noteon_ch5_15": {
-      "name": "PAD_39",
-      "type": "noteon",
-      "channel": 5,
-      "note": 15
-    },
-    "noteon_ch1_2": {
-      "name": "PAD_40",
-      "type": "noteon",
-      "channel": 1,
-      "note": 2
-    },
-    "noteon_ch1_1": {
-      "name": "PAD_41",
-      "type": "noteon",
-      "channel": 1,
-      "note": 1
-    },
-    "noteon_ch1_0": {
-      "name": "PAD_42",
-      "type": "noteon",
-      "channel": 1,
-      "note": 0
-    },
-    "noteon_ch5_0": {
-      "name": "PAD_43",
-      "type": "noteon",
-      "channel": 5,
-      "note": 0
-    },
-    "cc_ch15_32": {
-      "name": "CONTROL_44",
-      "type": "cc",
-      "channel": 15,
-      "controller": 32
+      "controller": 8,
+      "description": "Main crossfader (center is 0.5)"
     },
     "cc_ch15_10": {
-      "name": "CONTROL_45",
+      "name": "SCRATCH",
       "type": "cc",
       "channel": 15,
-      "controller": 10
+      "controller": 10,
+      "description": "Global scratch control"
     },
-    "noteon_ch1_6": {
-      "name": "PAD_46",
+    "cc_ch15_12": {
+      "name": "MASTER",
+      "type": "cc",
+      "channel": 15,
+      "controller": 12,
+      "description": "Master volume"
+    },
+    "cc_ch15_32": {
+      "name": "HEADPHONE",
+      "type": "cc",
+      "channel": 15,
+      "controller": 32,
+      "description": "Headphone mix"
+    },
+    "cc_ch1_24": {
+      "name": "EMOTION",
+      "type": "cc",
+      "channel": 1,
+      "controller": 24,
+      "description": "Deck B Knob 1 → Emotion (Calm ↔ Chaos)"
+    },
+    "cc_ch1_26": {
+      "name": "FX_B",
+      "type": "cc",
+      "channel": 1,
+      "controller": 26,
+      "description": "Deck B Knob 3 → Extra FX"
+    },
+    "noteon_ch0_0": {
+      "name": "CUE_A",
+      "type": "noteon",
+      "channel": 0,
+      "note": 0,
+      "description": "Deck A Cue button"
+    },
+    "noteon_ch0_1": {
+      "name": "PLAY_A",
+      "type": "noteon",
+      "channel": 0,
+      "note": 1,
+      "description": "Deck A Play button"
+    },
+    "noteon_ch0_2": {
+      "name": "SYNC_A",
+      "type": "noteon",
+      "channel": 0,
+      "note": 2,
+      "description": "Deck A Sync button"
+    },
+    "noteon_ch1_0": {
+      "name": "CUE_B",
       "type": "noteon",
       "channel": 1,
-      "note": 6
+      "note": 0,
+      "description": "Deck B Cue button"
+    },
+    "noteon_ch1_1": {
+      "name": "PLAY_B",
+      "type": "noteon",
+      "channel": 1,
+      "note": 1,
+      "description": "Deck B Play button"
+    },
+    "noteon_ch1_2": {
+      "name": "SYNC_B",
+      "type": "noteon",
+      "channel": 1,
+      "note": 2,
+      "description": "Deck B Sync button"
+    },
+    "noteon_ch0_27": {
+      "name": "LOAD_A",
+      "type": "noteon",
+      "channel": 0,
+      "note": 27,
+      "description": "Load to Deck A"
+    },
+    "noteon_ch1_27": {
+      "name": "LOAD_B",
+      "type": "noteon",
+      "channel": 1,
+      "note": 27,
+      "description": "Load to Deck B"
+    },
+    "noteon_ch1_6": {
+      "name": "BROWSE_PUSH",
+      "type": "noteon",
+      "channel": 1,
+      "note": 6,
+      "description": "Browse knob push"
+    },
+    "noteon_ch15_7": {
+      "name": "MODE",
+      "type": "noteon",
+      "channel": 15,
+      "note": 7,
+      "description": "Mode button"
+    },
+    "noteon_ch15_2": {
+      "name": "SHIFT_A",
+      "type": "noteon",
+      "channel": 15,
+      "note": 2,
+      "description": "Shift A"
+    },
+    "noteon_ch15_3": {
+      "name": "SHIFT_B",
+      "type": "noteon",
+      "channel": 15,
+      "note": 3,
+      "description": "Shift B"
+    },
+    "noteon_ch15_50": {
+      "name": "LIGHTS",
+      "type": "noteon",
+      "channel": 15,
+      "note": 50,
+      "description": "Lights control"
+    },
+    "noteon_ch4_0": {
+      "name": "PAD_A1_ALT",
+      "type": "noteon",
+      "channel": 4,
+      "note": 0,
+      "description": "Deck A Pad 1 (alt mode)"
+    },
+    "noteon_ch4_11": {
+      "name": "PAD_A2_ALT",
+      "type": "noteon",
+      "channel": 4,
+      "note": 11,
+      "description": "Deck A Pad 2 (alt mode)"
+    },
+    "noteon_ch4_14": {
+      "name": "PAD_A3_ALT",
+      "type": "noteon",
+      "channel": 4,
+      "note": 14,
+      "description": "Deck A Pad 3 (alt mode)"
+    },
+    "noteon_ch4_15": {
+      "name": "PAD_A4_ALT",
+      "type": "noteon",
+      "channel": 4,
+      "note": 15,
+      "description": "Deck A Pad 4 (alt mode)"
+    },
+    "noteon_ch4_20": {
+      "name": "FREEZE",
+      "type": "noteon",
+      "channel": 4,
+      "note": 20,
+      "description": "Deck A Pad 1 → FREEZE toggle"
+    },
+    "noteon_ch4_21": {
+      "name": "GLITCH",
+      "type": "noteon",
+      "channel": 4,
+      "note": 21,
+      "description": "Deck A Pad 2 → GLITCH impulse"
+    },
+    "noteon_ch4_22": {
+      "name": "SNAPSHOT",
+      "type": "noteon",
+      "channel": 4,
+      "note": 22,
+      "description": "Deck A Pad 3 → AI SNAPSHOT"
+    },
+    "noteon_ch4_23": {
+      "name": "NEXT_A",
+      "type": "noteon",
+      "channel": 4,
+      "note": 23,
+      "description": "Deck A Pad 4 → Next clip A"
+    },
+    "noteon_ch5_0": {
+      "name": "PAD_B1_ALT",
+      "type": "noteon",
+      "channel": 5,
+      "note": 0,
+      "description": "Deck B Pad 1 (alt mode)"
+    },
+    "noteon_ch5_11": {
+      "name": "PAD_B2_ALT",
+      "type": "noteon",
+      "channel": 5,
+      "note": 11,
+      "description": "Deck B Pad 2 (alt mode)"
+    },
+    "noteon_ch5_14": {
+      "name": "PAD_B3_ALT",
+      "type": "noteon",
+      "channel": 5,
+      "note": 14,
+      "description": "Deck B Pad 3 (alt mode)"
+    },
+    "noteon_ch5_15": {
+      "name": "PAD_B4_ALT",
+      "type": "noteon",
+      "channel": 5,
+      "note": 15,
+      "description": "Deck B Pad 4 (alt mode)"
+    },
+    "noteon_ch5_20": {
+      "name": "PAD_B1",
+      "type": "noteon",
+      "channel": 5,
+      "note": 20,
+      "description": "Deck B Pad 1"
+    },
+    "noteon_ch5_21": {
+      "name": "PAD_B2",
+      "type": "noteon",
+      "channel": 5,
+      "note": 21,
+      "description": "Deck B Pad 2"
+    },
+    "noteon_ch5_22": {
+      "name": "NEXT_B",
+      "type": "noteon",
+      "channel": 5,
+      "note": 22,
+      "description": "Deck B Pad 3 → Next clip B"
+    },
+    "noteon_ch5_23": {
+      "name": "PAD_B4",
+      "type": "noteon",
+      "channel": 5,
+      "note": 23,
+      "description": "Deck B Pad 4"
     }
   }
 }

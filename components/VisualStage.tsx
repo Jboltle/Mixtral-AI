@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 
 // Dynamically import WebGLCanvas to avoid SSR issues with Three.js
-const WebGLCanvas = dynamic(() => import("./WebGLCanvas").then((m) => m.WebGLCanvas), {
+const WebGLCanvas = dynamic(() => import("./WebGLCanvas"), {
   ssr: false,
   loading: () => (
     <div className="absolute inset-0 flex items-center justify-center bg-black">
