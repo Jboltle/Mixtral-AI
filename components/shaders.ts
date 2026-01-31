@@ -200,6 +200,11 @@ vec2 transformUV(vec2 uv, vec2 position, float scale) {
   return uv;
 }
 
+// Check if UV is within valid texture bounds (0-1 range)
+bool isInBounds(vec2 uv) {
+  return uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0;
+}
+
 // Apply scratch (temporary distortion)
 vec2 applyScratch(vec2 uv, float scratch) {
   uv.x += sin(uv.y * 20.0 + uTime * 8.0) * 0.02 * scratch;
@@ -280,27 +285,33 @@ void main() {
   vec2 uvA = transformUV(baseUv, position, uScaleA);
   vec2 uvB = transformUV(baseUv, position, uScaleB);
   
-  // Process both decks with their transformed UVs
-  vec3 deckA = processDeck(uDeckA, uvA);
-  vec3 deckB = processDeck(uDeckB, uvB);
+  // Check bounds and render black outside the image
+  bool inBoundsA = isInBounds(uvA);
+  bool inBoundsB = isInBounds(uvB);
+  
+  // Process both decks with their transformed UVs (black if out of bounds)
+  vec3 deckA = inBoundsA ? processDeck(uDeckA, uvA) : vec3(0.0);
+  vec3 deckB = inBoundsB ? processDeck(uDeckB, uvB) : vec3(0.0);
   
   // Crossfade between decks
   vec3 color = mix(deckA, deckB, uCrossfade);
   
-  // Apply emotion
-  color = applyEmotion(color, uEmotion);
+  // Apply emotion (only if we have valid pixels)
+  if (inBoundsA || inBoundsB) {
+    color = applyEmotion(color, uEmotion);
+  }
   
   // Apply detail - select texture and UV based on crossfade
-  if (uCrossfade < 0.5) {
+  if (uCrossfade < 0.5 && inBoundsA) {
     color = applyDetail(color, uvA, uDeckA, uDetail);
-  } else {
+  } else if (inBoundsB) {
     color = applyDetail(color, uvB, uDeckB, uDetail);
   }
   
   // Apply glitch - select texture and UV based on crossfade
-  if (uCrossfade < 0.5) {
+  if (uCrossfade < 0.5 && inBoundsA) {
     color = applyGlitch(color, uvA, uDeckA, uGlitch);
-  } else {
+  } else if (inBoundsB) {
     color = applyGlitch(color, uvB, uDeckB, uGlitch);
   }
   
