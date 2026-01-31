@@ -22,91 +22,102 @@ export function getStylePrompt(styleValue: number): string {
 
 // Prompt parameters from knobs
 export interface PromptParams {
-  realism: number;   // 0=photorealistic, 1=abstract/surreal
-  medium: number;    // 0=photography/digital, 1=painting/traditional
-  emotion: number;   // 0=calm, 1=chaotic
-  detail: number;    // 0=soft, 1=sharp
-  lighting: number;  // 0=dark/moody, 1=bright/sunny
-  color: number;     // 0=muted, 1=vibrant
-  texture: number;   // 0=smooth, 1=gritty
-  era: number;       // 0=vintage, 1=futuristic
+  crossfade?: number; // 0=100% Image A, 1=100% Image B
+  realism: number;    // 0=photorealistic, 1=abstract/surreal
+  medium: number;     // 0=photography/digital, 1=painting/traditional
+  emotion: number;    // 0=calm, 1=chaotic
+  detail: number;     // 0=soft, 1=sharp
+  lighting: number;   // 0=dark/moody, 1=bright/sunny
+  color: number;      // 0=muted, 1=vibrant
+  texture: number;    // 0=smooth, 1=gritty
+  era: number;        // 0=vintage, 1=futuristic
 }
 
-// Build comprehensive prompt from all knob values
+// Build concise, action-oriented prompt from knob values
 export function buildRemixPrompt(params: PromptParams): string {
   const { realism, medium, emotion, detail, lighting, color, texture, era } = params;
-  const parts: string[] = [];
 
-  // REALISM: photorealistic ↔ abstract (Deck A Knob 1)
-  if (realism < 0.2) {
-    parts.push("photorealistic, ultra-realistic, lifelike, hyperreal");
-  } else if (realism < 0.4) {
-    parts.push("realistic, natural, believable");
-  } else if (realism < 0.6) {
-    // Middle = balanced, no modifier
-  } else if (realism < 0.8) {
-    parts.push("stylized, artistic interpretation, semi-abstract");
-  } else {
-    parts.push("abstract, surreal, dreamlike, non-representational, psychedelic");
+  // Convert to percentages
+  const pctRealism = Math.round(realism * 100);
+  const pctMedium = Math.round(medium * 100);
+  const pctEmotion = Math.round(emotion * 100);
+  const pctDetail = Math.round(detail * 100);
+  const pctLighting = Math.round(lighting * 100);
+  const pctColor = Math.round(color * 100);
+  const pctTexture = Math.round(texture * 100);
+  const pctEra = Math.round(era * 100);
+
+  // Build concise prompt - only add modifiers when knobs are pushed to extremes
+  const styleParts: string[] = [];
+  
+  // Realism/Abstraction
+  if (pctRealism < 30) {
+    styleParts.push("photorealistic, hyperreal, lifelike");
+  } else if (pctRealism > 70) {
+    styleParts.push("abstract, surreal, dreamlike, psychedelic");
+  } else if (pctRealism < 45) {
+    styleParts.push("realistic, natural");
+  } else if (pctRealism > 55) {
+    styleParts.push("stylized, artistic");
   }
-
-  // MEDIUM: photography/digital ↔ traditional art (Deck A Knob 2)
-  if (medium < 0.2) {
-    parts.push("professional photography, DSLR, cinematic");
-  } else if (medium < 0.4) {
-    parts.push("digital art, 3D render, CGI");
-  } else if (medium < 0.6) {
-    parts.push("mixed media, digital painting");
-  } else if (medium < 0.8) {
-    parts.push("oil painting, acrylic, canvas texture, brushstrokes");
-  } else {
-    parts.push("watercolor, pencil sketch, charcoal, hand-drawn, traditional art");
+  
+  // Medium
+  if (pctMedium < 30) {
+    styleParts.push("photography, cinematic, DSLR");
+  } else if (pctMedium > 70) {
+    styleParts.push("oil painting, brushstrokes, canvas texture");
+  } else if (pctMedium < 45) {
+    styleParts.push("digital art");
+  } else if (pctMedium > 55) {
+    styleParts.push("painted, traditional art");
   }
-
-  // EMOTION: calm ↔ chaotic (Deck B Knob 1)
-  if (emotion < 0.3) {
-    parts.push("calm, serene, peaceful, tranquil, zen");
-  } else if (emotion > 0.7) {
-    parts.push("intense, dramatic, chaotic, explosive, dynamic energy");
+  
+  // Emotion
+  if (pctEmotion < 30) {
+    styleParts.push("calm, serene, peaceful, zen");
+  } else if (pctEmotion > 70) {
+    styleParts.push("intense, dramatic, chaotic, dynamic");
   }
-
-  // DETAIL: soft ↔ sharp (Deck A Knob 3)
-  if (detail < 0.3) {
-    parts.push("soft focus, dreamy, gentle blur, ethereal");
-  } else if (detail > 0.7) {
-    parts.push("hyper-detailed, intricate details, sharp focus, 8K");
+  
+  // Detail
+  if (pctDetail < 30) {
+    styleParts.push("soft focus, dreamy, ethereal");
+  } else if (pctDetail > 70) {
+    styleParts.push("hyper-detailed, sharp, intricate, 8K");
   }
-
-  // LIGHTING: dark ↔ bright (Deck A Bass)
-  if (lighting < 0.3) {
-    parts.push("dark, moody, dramatic shadows, chiaroscuro, noir");
-  } else if (lighting > 0.7) {
-    parts.push("bright, sunny, golden hour, high-key, radiant");
+  
+  // Lighting
+  if (pctLighting < 30) {
+    styleParts.push("dark, moody, dramatic shadows, noir");
+  } else if (pctLighting > 70) {
+    styleParts.push("bright, sunny, golden hour, radiant");
   }
-
-  // COLOR: muted ↔ vibrant (Deck B Knob 2)
-  if (color < 0.3) {
-    parts.push("muted colors, desaturated, monochrome, subtle palette");
-  } else if (color > 0.7) {
-    parts.push("vibrant colors, saturated, bold palette, vivid, colorful");
+  
+  // Color
+  if (pctColor < 30) {
+    styleParts.push("muted colors, desaturated, monochrome");
+  } else if (pctColor > 70) {
+    styleParts.push("vibrant colors, saturated, bold palette");
   }
-
-  // TEXTURE: smooth ↔ gritty (Deck B Knob 3)
-  if (texture < 0.3) {
-    parts.push("smooth, clean, polished, pristine surface");
-  } else if (texture > 0.7) {
-    parts.push("textured, gritty, grainy, rough, film grain, noise");
+  
+  // Texture
+  if (pctTexture < 30) {
+    styleParts.push("smooth, clean, polished");
+  } else if (pctTexture > 70) {
+    styleParts.push("textured, gritty, film grain");
   }
-
-  // ERA: vintage ↔ futuristic (Deck B Bass or FX)
-  if (era < 0.3) {
-    parts.push("vintage, retro, nostalgic, 1970s, analog, film photography");
-  } else if (era > 0.7) {
-    parts.push("futuristic, sci-fi, cyberpunk, neon, holographic, tech");
+  
+  // Era
+  if (pctEra < 30) {
+    styleParts.push("vintage, retro, 1970s, nostalgic");
+  } else if (pctEra > 70) {
+    styleParts.push("futuristic, sci-fi, cyberpunk, neon");
   }
-
+  
   // Always add quality boosters
-  parts.push("masterpiece, high quality, professional");
-
-  return parts.join(", ");
+  styleParts.push("masterpiece", "high quality", "professional", "award-winning");
+  
+  const prompt = styleParts.join(", ");
+  
+  return prompt;
 }
