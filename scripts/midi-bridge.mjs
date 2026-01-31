@@ -69,8 +69,11 @@ const state = {
   style: 0.5,      // Center = original
   emotion: 0.5,
   detail: 0.5,
-  motion: 0.5,
   crossfade: 0.5,
+  positionX: 0.5,  // Image pan X (0=left, 0.5=center, 1=right)
+  positionY: 0.5,  // Image pan Y (0=top, 0.5=center, 1=bottom)
+  scaleA: 1.0,     // Deck A zoom (0.5=50%, 1.0=100%, 2.0=200%)
+  scaleB: 1.0,     // Deck B zoom
   scratch: 0,
   glitch: 0,
   freeze: false,
@@ -212,16 +215,34 @@ function attach(name) {
       targets.detail = v;
       logger.info(`DETAIL → ${v.toFixed(3)}`);
     }
-    else if (name?.includes("MOTION")) {
-      targets.motion = v;
-      logger.info(`MOTION → ${v.toFixed(3)}`);
-    }
     else if (name?.includes("CROSS") || name?.includes("FADE")) {
       targets.crossfade = v;
       logger.info(`CROSSFADE → ${v.toFixed(3)}`);
     }
-    else if (name?.includes("JOG") || name?.includes("SCRATCH")) {
-      // Jog wheels add impulse
+    else if (name === "JOG_A") {
+      // Jog wheel A = Position X (relative mode: val<64 = CW, val>=64 = CCW)
+      const delta = msg.value < 64 ? msg.value : msg.value - 128;
+      targets.positionX = clamp01(targets.positionX + delta * 0.008);
+      logger.info(`POSITION_X → ${targets.positionX.toFixed(3)} (delta: ${delta})`);
+    }
+    else if (name === "JOG_B") {
+      // Jog wheel B = Position Y (relative mode)
+      const delta = msg.value < 64 ? msg.value : msg.value - 128;
+      targets.positionY = clamp01(targets.positionY + delta * 0.008);
+      logger.info(`POSITION_Y → ${targets.positionY.toFixed(3)} (delta: ${delta})`);
+    }
+    else if (name === "SCALE_A") {
+      // Volume A = Scale for Deck A (0.5x to 2.0x range)
+      targets.scaleA = 0.5 + v * 1.5;
+      logger.info(`SCALE_A → ${targets.scaleA.toFixed(3)}`);
+    }
+    else if (name === "SCALE_B") {
+      // Volume B = Scale for Deck B (0.5x to 2.0x range)
+      targets.scaleB = 0.5 + v * 1.5;
+      logger.info(`SCALE_B → ${targets.scaleB.toFixed(3)}`);
+    }
+    else if (name?.includes("SCRATCH")) {
+      // Global scratch control adds impulse
       const impulse = Math.abs(v - 0.5) * 2;
       targets.scratch = clamp01(targets.scratch + impulse * 0.3);
       logger.info(`SCRATCH impulse → ${targets.scratch.toFixed(3)}`);
@@ -328,8 +349,11 @@ setInterval(() => {
   state.style = lerp(state.style, targets.style, SMOOTH);
   state.emotion = lerp(state.emotion, targets.emotion, SMOOTH);
   state.detail = lerp(state.detail, targets.detail, SMOOTH);
-  state.motion = lerp(state.motion, targets.motion, SMOOTH);
   state.crossfade = lerp(state.crossfade, targets.crossfade, SMOOTH);
+  state.positionX = lerp(state.positionX, targets.positionX, SMOOTH);
+  state.positionY = lerp(state.positionY, targets.positionY, SMOOTH);
+  state.scaleA = lerp(state.scaleA, targets.scaleA, SMOOTH);
+  state.scaleB = lerp(state.scaleB, targets.scaleB, SMOOTH);
 
   // Decay impulses
   state.scratch = lerp(state.scratch, 0, 0.15);
@@ -340,7 +364,7 @@ setInterval(() => {
   // Log state periodically (every 5 seconds)
   frameCount++;
   if (frameCount % 300 === 0) {
-    logger.debug(`State: style=${state.style.toFixed(2)} emotion=${state.emotion.toFixed(2)} detail=${state.detail.toFixed(2)} motion=${state.motion.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
+    logger.debug(`State: style=${state.style.toFixed(2)} emotion=${state.emotion.toFixed(2)} detail=${state.detail.toFixed(2)} posX=${state.positionX.toFixed(2)} posY=${state.positionY.toFixed(2)} scaleA=${state.scaleA.toFixed(2)} scaleB=${state.scaleB.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
   }
 }, 16); // ~60fps
 

@@ -9,18 +9,18 @@
       "description": "Browse knob rotation"
     },
     "cc_ch0_6": {
-      "name": "TREBLE_A",
+      "name": "JOG_A",
       "type": "cc",
       "channel": 0,
       "controller": 6,
-      "description": "Deck A Treble (not used for effects)"
+      "description": "Deck A Jog Wheel → Position X (relative mode)"
     },
     "cc_ch1_6": {
-      "name": "TREBLE_B",
+      "name": "JOG_B",
       "type": "cc",
       "channel": 1,
       "controller": 6,
-      "description": "Deck B Treble (not used for effects)"
+      "description": "Deck B Jog Wheel → Position Y (relative mode)"
     },
     "cc_ch0_23": {
       "name": "BASS_A",
@@ -72,25 +72,25 @@
       "description": "Deck A Knob 3 → Extra FX"
     },
     "cc_ch1_25": {
-      "name": "MOTION",
+      "name": "FX_B_ALT",
       "type": "cc",
       "channel": 1,
       "controller": 25,
-      "description": "Deck B Knob 2 → Motion (Static ↔ Dynamic)"
+      "description": "Deck B Knob 2 (available for mapping)"
     },
     "cc_ch0_28": {
-      "name": "VOLUME_A",
+      "name": "SCALE_A",
       "type": "cc",
       "channel": 0,
       "controller": 28,
-      "description": "Deck A Volume fader"
+      "description": "Deck A Volume fader → Scale/Zoom (0.5x - 2.0x)"
     },
     "cc_ch1_28": {
-      "name": "VOLUME_B",
+      "name": "SCALE_B",
       "type": "cc",
       "channel": 1,
       "controller": 28,
-      "description": "Deck B Volume fader"
+      "description": "Deck B Volume fader → Scale/Zoom (0.5x - 2.0x)"
     },
     "cc_ch15_8": {
       "name": "CROSSFADE",

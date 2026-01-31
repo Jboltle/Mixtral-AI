@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { imageA, imageB, crossfade, style, emotion, detail, motion } = await request.json();
+    const { imageA, imageB, crossfade, style, emotion, detail } = await request.json();
 
     if (!imageA || !imageB) {
       return NextResponse.json(
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     console.log("[Snapshot] Image A:", imageA);
     console.log("[Snapshot] Image B:", imageB);
     console.log("[Snapshot] Crossfade (dissolve factor):", crossfade);
-    console.log("[Snapshot] Knob values - Style:", style, "Emotion:", emotion, "Detail:", detail, "Motion:", motion);
+    console.log("[Snapshot] Knob values - Style:", style, "Emotion:", emotion, "Detail:", detail);
 
     // Step 1: Blend the two images using dissolve
     console.log("[Snapshot] Step 1: Blending images with dissolve...");
@@ -75,8 +75,7 @@ export async function POST(request: NextRequest) {
     const prompt = buildRemixPrompt(
       style ?? 0.5,
       emotion ?? 0.5,
-      detail ?? 0.5,
-      motion ?? 0.5
+      detail ?? 0.5
     );
     console.log("[Snapshot] Style prompt:", prompt);
 

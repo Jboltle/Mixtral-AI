@@ -6,7 +6,7 @@
  * - Deck A/B crossfade
  * - Emotion (contrast, color grading, noise)
  * - Detail (sharpen/blur)
- * - Motion (displacement)
+ * - Position/Scale (jog wheels + volume faders)
  * - Scratch/Glitch effects
  */
 
@@ -34,8 +34,11 @@ uniform sampler2D uDeckB;
 uniform float uStyle;      // 0=anime, 0.25=abstract, 0.5=original, 0.75=painterly, 1=sketch
 uniform float uEmotion;    // 0=calm, 1=chaos
 uniform float uDetail;     // 0=soft, 1=sharp
-uniform float uMotion;     // 0=static, 1=dynamic
 uniform float uCrossfade;  // 0=Deck A, 1=Deck B
+uniform float uPositionX;  // 0=left, 0.5=center, 1=right (jog wheel A)
+uniform float uPositionY;  // 0=top, 0.5=center, 1=bottom (jog wheel B)
+uniform float uScaleA;     // 0.5-2.0 zoom for Deck A (volume fader A)
+uniform float uScaleB;     // 0.5-2.0 zoom for Deck B (volume fader B)
 uniform float uScratch;    // 0-1 impulse
 uniform float uGlitch;     // 0-1 impulse
 uniform float uTime;
@@ -187,11 +190,13 @@ vec3 applyDetail(vec3 color, vec2 uv, sampler2D tex, float detail) {
   }
 }
 
-// Apply motion (displacement)
-vec2 applyMotion(vec2 uv, float motion) {
-  float displacement = motion * 0.02;
-  uv.x += sin(uv.y * 10.0 + uTime * 2.0) * displacement;
-  uv.y += cos(uv.x * 10.0 + uTime * 1.5) * displacement;
+// Transform UV with position offset and scale (zoom)
+vec2 transformUV(vec2 uv, vec2 position, float scale) {
+  // Center the UV, apply scale (zoom), then offset by position
+  // position: 0.5 = center, 0 = offset left/up, 1 = offset right/down
+  vec2 offset = (position - 0.5) * 0.5; // Convert 0-1 to -0.25 to 0.25 range
+  uv = (uv - 0.5) / scale + 0.5;        // Scale around center
+  uv -= offset;                          // Apply position offset
   return uv;
 }
 
@@ -265,17 +270,19 @@ vec3 processDeck(sampler2D tex, vec2 uv) {
 }
 
 void main() {
-  vec2 uv = vUv;
+  vec2 baseUv = vUv;
   
-  // Apply motion distortion
-  uv = applyMotion(uv, uMotion);
+  // Apply scratch distortion to base UV
+  baseUv = applyScratch(baseUv, uScratch);
   
-  // Apply scratch distortion
-  uv = applyScratch(uv, uScratch);
+  // Transform UV for each deck with position and scale
+  vec2 position = vec2(uPositionX, uPositionY);
+  vec2 uvA = transformUV(baseUv, position, uScaleA);
+  vec2 uvB = transformUV(baseUv, position, uScaleB);
   
-  // Process both decks
-  vec3 deckA = processDeck(uDeckA, uv);
-  vec3 deckB = processDeck(uDeckB, uv);
+  // Process both decks with their transformed UVs
+  vec3 deckA = processDeck(uDeckA, uvA);
+  vec3 deckB = processDeck(uDeckB, uvB);
   
   // Crossfade between decks
   vec3 color = mix(deckA, deckB, uCrossfade);
@@ -283,18 +290,18 @@ void main() {
   // Apply emotion
   color = applyEmotion(color, uEmotion);
   
-  // Apply detail - select texture based on crossfade (can't use ternary with samplers)
+  // Apply detail - select texture and UV based on crossfade
   if (uCrossfade < 0.5) {
-    color = applyDetail(color, uv, uDeckA, uDetail);
+    color = applyDetail(color, uvA, uDeckA, uDetail);
   } else {
-    color = applyDetail(color, uv, uDeckB, uDetail);
+    color = applyDetail(color, uvB, uDeckB, uDetail);
   }
   
-  // Apply glitch - select texture based on crossfade
+  // Apply glitch - select texture and UV based on crossfade
   if (uCrossfade < 0.5) {
-    color = applyGlitch(color, uv, uDeckA, uGlitch);
+    color = applyGlitch(color, uvA, uDeckA, uGlitch);
   } else {
-    color = applyGlitch(color, uv, uDeckB, uGlitch);
+    color = applyGlitch(color, uvB, uDeckB, uGlitch);
   }
   
   gl_FragColor = vec4(color, 1.0);

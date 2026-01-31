@@ -6,13 +6,11 @@ export function MixerHUD() {
   const style = useMidiStore((s) => s.style);
   const emotion = useMidiStore((s) => s.emotion);
   const detail = useMidiStore((s) => s.detail);
-  const motion = useMidiStore((s) => s.motion);
   const crossfade = useMidiStore((s) => s.crossfade);
 
   const setStyle = useMidiStore((s) => s.setStyle);
   const setEmotion = useMidiStore((s) => s.setEmotion);
   const setDetail = useMidiStore((s) => s.setDetail);
-  const setMotion = useMidiStore((s) => s.setMotion);
   const setCrossfade = useMidiStore((s) => s.setCrossfade);
 
   return (
@@ -47,14 +45,6 @@ export function MixerHUD() {
           color="cyan"
         />
         <Slider
-          label="MOTION"
-          value={motion}
-          onChange={setMotion}
-          leftLabel="STATIC"
-          rightLabel="DYNAMIC"
-          color="violet"
-        />
-        <Slider
           label="XFADE"
           value={crossfade}
           onChange={setCrossfade}
@@ -73,7 +63,7 @@ interface SliderProps {
   onChange: (value: number) => void;
   leftLabel: string;
   rightLabel: string;
-  color: "amber" | "rose" | "cyan" | "violet" | "white";
+  color: "amber" | "rose" | "cyan"  | "white";
 }
 
 function Slider({
@@ -88,7 +78,6 @@ function Slider({
     amber: "bg-amber-500",
     rose: "bg-rose-500",
     cyan: "bg-cyan-500",
-    violet: "bg-violet-500",
     white: "bg-white",
   };
 

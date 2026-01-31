@@ -9,8 +9,11 @@ export interface MidiState {
   style: number;
   emotion: number;
   detail: number;
-  motion: number;
   crossfade: number;
+  positionX: number;   // Image pan X (0=left, 0.5=center, 1=right)
+  positionY: number;   // Image pan Y (0=top, 0.5=center, 1=bottom)
+  scaleA: number;      // Deck A zoom (0.5-2.0)
+  scaleB: number;      // Deck B zoom (0.5-2.0)
   scratch: number;
   glitch: number;
 
@@ -49,8 +52,11 @@ export interface MidiState {
   setStyle: (value: number) => void;
   setEmotion: (value: number) => void;
   setDetail: (value: number) => void;
-  setMotion: (value: number) => void;
   setCrossfade: (value: number) => void;
+  setPositionX: (value: number) => void;
+  setPositionY: (value: number) => void;
+  setScaleA: (value: number) => void;
+  setScaleB: (value: number) => void;
 }
 
 export const useMidiStore = create<MidiState>((set, get) => ({
@@ -61,8 +67,11 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   style: 0.5,
   emotion: 0.5,
   detail: 0.5,
-  motion: 0.5,
   crossfade: 0.5,
+  positionX: 0.5,
+  positionY: 0.5,
+  scaleA: 1.0,
+  scaleB: 1.0,
   scratch: 0,
   glitch: 0,
 
@@ -116,6 +125,9 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   setStyle: (style) => set({ style }),
   setEmotion: (emotion) => set({ emotion }),
   setDetail: (detail) => set({ detail }),
-  setMotion: (motion) => set({ motion }),
   setCrossfade: (crossfade) => set({ crossfade }),
+  setPositionX: (positionX) => set({ positionX }),
+  setPositionY: (positionY) => set({ positionY }),
+  setScaleA: (scaleA) => set({ scaleA }),
+  setScaleB: (scaleB) => set({ scaleB }),
 }));

@@ -24,8 +24,7 @@ export function getStylePrompt(styleValue: number): string {
 export function buildRemixPrompt(
   style: number,
   emotion: number,
-  detail: number,
-  motion: number
+  detail: number
 ): string {
   const parts: string[] = [];
 
@@ -52,11 +51,6 @@ export function buildRemixPrompt(
     parts.push("soft focus, dreamy, gentle blur, ethereal");
   } else if (detail > 0.7) {
     parts.push("hyper-detailed, intricate details, sharp, 8k resolution");
-  }
-
-  // Motion feel (static vs dynamic)
-  if (motion > 0.7) {
-    parts.push("dynamic, flowing, energetic motion, movement, action");
   }
 
   // Always add quality boosters

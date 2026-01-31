@@ -32,12 +32,15 @@ export function MidiConnectionManager() {
             if (data.state) {
               updateFromMidi({
                 connected: data.state.connected,
-                deviceName: data.state.deviceName || "",
+                deviceName: data.state.deviceName ||  new Error("Device name is required").message,
                 style: data.state.style,
                 emotion: data.state.emotion,
                 detail: data.state.detail,
-                motion: data.state.motion,
                 crossfade: data.state.crossfade,
+                positionX: data.state.positionX,
+                positionY: data.state.positionY,
+                scaleA: data.state.scaleA,
+                scaleB: data.state.scaleB,
                 scratch: data.state.scratch,
                 glitch: data.state.glitch,
                 freeze: data.state.freeze,

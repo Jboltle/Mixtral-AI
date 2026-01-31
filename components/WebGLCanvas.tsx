@@ -26,8 +26,11 @@ export function WebGLCanvas() {
   const style = useMidiStore((s) => s.style);
   const emotion = useMidiStore((s) => s.emotion);
   const detail = useMidiStore((s) => s.detail);
-  const motion = useMidiStore((s) => s.motion);
   const crossfade = useMidiStore((s) => s.crossfade);
+  const positionX = useMidiStore((s) => s.positionX);
+  const positionY = useMidiStore((s) => s.positionY);
+  const scaleA = useMidiStore((s) => s.scaleA);
+  const scaleB = useMidiStore((s) => s.scaleB);
   const scratch = useMidiStore((s) => s.scratch);
   const glitch = useMidiStore((s) => s.glitch);
   const freeze = useMidiStore((s) => s.freeze);
@@ -138,8 +141,11 @@ export function WebGLCanvas() {
         uStyle: { value: 0.5 },
         uEmotion: { value: 0.5 },
         uDetail: { value: 0.5 },
-        uMotion: { value: 0.5 },
         uCrossfade: { value: 0.5 },
+        uPositionX: { value: 0.5 },
+        uPositionY: { value: 0.5 },
+        uScaleA: { value: 1.0 },
+        uScaleB: { value: 1.0 },
         uScratch: { value: 0 },
         uGlitch: { value: 0 },
         uTime: { value: 0 },
@@ -202,14 +208,17 @@ export function WebGLCanvas() {
     u.uStyle.value = style;
     u.uEmotion.value = emotion;
     u.uDetail.value = detail;
-    u.uMotion.value = motion;
     u.uCrossfade.value = crossfade;
+    u.uPositionX.value = positionX;
+    u.uPositionY.value = positionY;
+    u.uScaleA.value = scaleA;
+    u.uScaleB.value = scaleB;
     u.uScratch.value = scratch;
     u.uGlitch.value = glitch;
     
     // Debug: log crossfade changes
-    console.log(`[WebGL] Crossfade: ${crossfade.toFixed(2)}, Style: ${style.toFixed(2)}`);
-  }, [style, emotion, detail, motion, crossfade, scratch, glitch]);
+    console.log(`[WebGL] Crossfade: ${crossfade.toFixed(2)}, PosX: ${positionX.toFixed(2)}, PosY: ${positionY.toFixed(2)}, ScaleA: ${scaleA.toFixed(2)}, ScaleB: ${scaleB.toFixed(2)}`);
+  }, [style, emotion, detail, crossfade, positionX, positionY, scaleA, scaleB, scratch, glitch]);
 
   // Handle freeze
   useEffect(() => {
@@ -277,7 +286,6 @@ export function WebGLCanvas() {
         const currentStyle = store.style;
         const currentEmotion = store.emotion;
         const currentDetail = store.detail;
-        const currentMotion = store.motion;
 
         console.log("[WebGL] PLAY pressed - blending two images");
         console.log("[WebGL] Image A:", imageA);
@@ -300,7 +308,6 @@ export function WebGLCanvas() {
             style: currentStyle,
             emotion: currentEmotion,
             detail: currentDetail,
-            motion: currentMotion,
           }),
         });
 
