@@ -5,13 +5,15 @@ import { MidiConnectionManager } from "./MidiConnectionManager";
 import { TopBar } from "./TopBar";
 import { MainGrid } from "./MainGrid";
 import { PerformanceBar } from "./PerformanceBar";
-import { BrowseModal } from "./BrowseModal"
+import { BrowseModal } from "./BrowseModal";
 
 import { useMidiStore } from "./midiStore";
 
 export function VJAppShell() {
   const browseOpen = useMidiStore((s) => s.browseOpen);
   const setBrowseOpen = useMidiStore((s) => s.setBrowseOpen);
+  const remixModalOpen = useMidiStore((s) => s.remixModalOpen);
+  const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
   const triggerFreeze = useMidiStore((s) => s.triggerFreeze);
   const setTargetDeck = useMidiStore((s) => s.setTargetDeck);
 
@@ -31,7 +33,9 @@ export function VJAppShell() {
           setBrowseOpen(!browseOpen);
           break;
         case "escape":
-          if (browseOpen) {
+          if (remixModalOpen) {
+            setRemixModalOpen(false);
+          } else if (browseOpen) {
             setBrowseOpen(false);
           }
           break;
@@ -51,7 +55,7 @@ export function VJAppShell() {
           break;
       }
     },
-    [browseOpen, setBrowseOpen, triggerFreeze, setTargetDeck]
+    [browseOpen, setBrowseOpen, remixModalOpen, setRemixModalOpen, triggerFreeze, setTargetDeck]
   );
 
   useEffect(() => {

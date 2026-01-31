@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect } from "react";
+import { useMidiStore } from "./midiStore";
 
 // Direct import instead of dynamic - simpler debugging
 import { WebGLCanvas } from "./WebGLCanvas";
@@ -9,6 +10,41 @@ export function VisualStage() {
   const [started, setStarted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+
+  const remixModalOpen = useMidiStore((s) => s.remixModalOpen);
+  const lastRemixUrl = useMidiStore((s) => s.lastRemixUrl);
+  const processing = useMidiStore((s) => s.processing);
+  const setActiveClip = useMidiStore((s) => s.setActiveClip);
+  const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
+
+  const handleLoadToDeck = (deck: "A" | "B") => {
+    if (lastRemixUrl) {
+      setActiveClip(deck, lastRemixUrl);
+      setRemixModalOpen(false);
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!lastRemixUrl) return;
+    try {
+      const response = await fetch(lastRemixUrl);
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `remix-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("Download failed:", error);
+    }
+  };
+
+  const handleClose = () => {
+    setRemixModalOpen(false);
+  };
 
   // Mark as mounted on client
   useEffect(() => {
@@ -73,6 +109,65 @@ export function VisualStage() {
         WebGL Active
       </div>
       <WebGLCanvas />
+
+      {/* Result image overlay with CSS morph transition */}
+      <div
+        className={`absolute inset-0 flex items-center justify-center bg-black/90 transition-all duration-500 ease-out ${
+          remixModalOpen
+            ? "opacity-100 scale-100"
+            : "opacity-0 scale-95 pointer-events-none"
+        }`}
+      >
+        {processing ? (
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
+            <p className="text-zinc-400 text-lg">Processing AI Remix...</p>
+          </div>
+        ) : lastRemixUrl ? (
+          <div className="relative w-full h-full flex flex-col items-center justify-center p-6">
+            {/* Result image with scale-in animation */}
+            <div className={`relative max-w-full max-h-[calc(100%-80px)] transition-transform duration-500 ease-out ${
+              remixModalOpen ? "scale-100" : "scale-90"
+            }`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={lastRemixUrl}
+                alt="AI Remixed Image"
+                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
+              />
+            </div>
+
+            {/* Floating action bar */}
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/80 backdrop-blur-sm px-4 py-3 rounded-lg border border-white/10">
+              <button
+                onClick={() => handleLoadToDeck("A")}
+                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium rounded-lg transition-colors"
+              >
+                Load to A
+              </button>
+              <button
+                onClick={() => handleLoadToDeck("B")}
+                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium rounded-lg transition-colors"
+              >
+                Load to B
+              </button>
+              <button
+                onClick={handleDownload}
+                className="px-4 py-2 bg-zinc-700 hover:bg-zinc-600 text-white text-sm font-medium rounded-lg transition-colors"
+              >
+                Download
+              </button>
+              <button
+                onClick={handleClose}
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium rounded-lg transition-colors"
+              >
+                Close
+              </button>
+              <span className="text-xs text-white/40 ml-2">[Esc]</span>
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

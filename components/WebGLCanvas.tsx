@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { useMidiStore } from "./midiStore";
 import { vertexShader, fragmentShader } from "./shaders";
@@ -11,7 +10,6 @@ let lastProcessedSnapshot = 0;
 let isProcessingGlobal = false;
 
 export function WebGLCanvas() {
-  const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -39,6 +37,7 @@ export function WebGLCanvas() {
   const playSnapshot = useMidiStore((s) => s.playSnapshot);
   const setLastRemixUrl = useMidiStore((s) => s.setLastRemixUrl);
   const setProcessing = useMidiStore((s) => s.setProcessing);
+  const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
 
   // Initialize Three.js
   useEffect(() => {
@@ -301,7 +300,7 @@ export function WebGLCanvas() {
         if (data.url) {
           console.log("[WebGL] AI remix complete:", data.url);
           setLastRemixUrl(data.url);
-          router.push("/gallery");
+          setRemixModalOpen(true);
         } else if (data.error) {
           console.error("[WebGL] AI remix error:", data.error);
         }
@@ -314,7 +313,7 @@ export function WebGLCanvas() {
     };
 
     blendAndRemix();
-  }, [playSnapshot, setLastRemixUrl, setProcessing, router]);
+  }, [playSnapshot, setLastRemixUrl, setProcessing, setRemixModalOpen]);
 
   return <div ref={containerRef} className="w-full h-full" />;
 }

@@ -46,6 +46,7 @@ export interface MidiState {
   browseOpen: boolean;
   targetDeck: "A" | "B";
   processing: boolean;
+  remixModalOpen: boolean;
 
   // Actions
   setConnected: (connected: boolean, deviceName?: string) => void;
@@ -54,6 +55,7 @@ export interface MidiState {
   setTargetDeck: (deck: "A" | "B") => void;
   setActiveClip: (deck: "A" | "B", clip: string) => void;
   setProcessing: (processing: boolean) => void;
+  setRemixModalOpen: (open: boolean) => void;
   triggerFreeze: () => void;
   triggerGlitch: () => void;
   triggerSnapshot: () => void;
@@ -121,6 +123,7 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   browseOpen: false,
   targetDeck: "A",
   processing: false,
+  remixModalOpen: false,
 
   // Actions
   setConnected: (connected, deviceName = "") =>
@@ -140,6 +143,9 @@ export const useMidiStore = create<MidiState>((set, get) => ({
 
   setProcessing: (processing) =>
     set({ processing }),
+
+  setRemixModalOpen: (remixModalOpen) =>
+    set({ remixModalOpen }),
 
   triggerFreeze: () =>
     set((state) => ({ freeze: !state.freeze })),
