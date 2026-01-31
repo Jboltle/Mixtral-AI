@@ -168,31 +168,90 @@ export function WebGLCanvas() {
     }
   }, [freeze]);
 
-  // Load video when clip changes
+  // Load media when clip changes
   useEffect(() => {
-    if (activeClipA && videoARef.current) {
-      loadVideo(videoARef.current, activeClipA);
+    if (activeClipA && materialRef.current) {
+      loadMedia(activeClipA, videoARef.current, materialRef.current.uniforms.uDeckA);
     }
   }, [activeClipA]);
 
   useEffect(() => {
-    if (activeClipB && videoBRef.current) {
-      loadVideo(videoBRef.current, activeClipB);
+    if (activeClipB && materialRef.current) {
+      loadMedia(activeClipB, videoBRef.current, materialRef.current.uniforms.uDeckB);
     }
   }, [activeClipB]);
 
   return <div ref={containerRef} className="w-full h-full" />;
 }
 
-// Load video into element
-function loadVideo(video: HTMLVideoElement, path: string) {
-  // For now, try to load original.mp4 from the path
-  const videoPath = `${path}/original.mp4`;
-  video.src = videoPath;
-  video.load();
-  video.play().catch((e) => {
-    console.log("Video autoplay blocked, user interaction required");
-  });
+// Check if path is a video URL
+function isVideoUrl(path: string): boolean {
+  // Check for common video extensions or Pexels/Vimeo video URLs
+  const videoExtensions = [".mp4", ".webm", ".mov", ".ogg"];
+  const isVideoExt = videoExtensions.some((ext) => path.toLowerCase().includes(ext));
+  const isPexelsVideo = path.includes("player.vimeo.com") || path.includes("/videos/");
+  return isVideoExt || isPexelsVideo;
+}
+
+// Check if path is an image URL  
+function isImageUrl(path: string): boolean {
+  const imageExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+  const isImageExt = imageExtensions.some((ext) => path.toLowerCase().includes(ext));
+  const isPexelsPhoto = path.includes("images.pexels.com");
+  return isImageExt || isPexelsPhoto;
+}
+
+// Load media (image or video) into texture
+function loadMedia(
+  path: string, 
+  video: HTMLVideoElement | null, 
+  uniform: { value: THREE.Texture }
+) {
+  // Check if it's a video first (more specific check)
+  if (isVideoUrl(path)) {
+    if (video) {
+      // Direct video URL (e.g., from Pexels)
+      video.src = path;
+      video.crossOrigin = "anonymous";
+      video.load();
+      video.play().catch((e) => {
+        console.log("[WebGL] Video autoplay blocked:", e);
+      });
+      console.log("[WebGL] Loading video:", path);
+    }
+  } else if (isImageUrl(path)) {
+    // Load image
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin("anonymous");
+    loader.load(
+      path,
+      (texture) => {
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        uniform.value = texture;
+        console.log("[WebGL] Loaded image:", path);
+      },
+      undefined,
+      (error) => {
+        console.error("[WebGL] Failed to load image:", path, error);
+      }
+    );
+    
+    // Pause video if it was playing
+    if (video) {
+      video.pause();
+      video.src = "";
+    }
+  } else if (video) {
+    // Local folder path (e.g., /loops/loop_01)
+    const videoPath = `${path}/original.mp4`;
+    video.src = videoPath;
+    video.load();
+    video.play().catch((e) => {
+      console.log("[WebGL] Video autoplay blocked");
+    });
+    console.log("[WebGL] Loading local video:", videoPath);
+  }
 }
 
 // Create a test pattern texture when no video is loaded
