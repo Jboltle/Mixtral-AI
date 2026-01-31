@@ -75,6 +75,7 @@ const state = {
   glitch: 0,
   freeze: false,
   snapshot: 0,     // Increments on each snapshot
+  playSnapshot: 0, // Increments on PLAY button for AI remix
   nextA: 0,        // Increments on next clip A
   nextB: 0,        // Increments on next clip B
 };
@@ -255,6 +256,10 @@ function attach(name) {
     } else if (name?.includes("NEXT") && name?.includes("B")) {
       state.nextB++;
       logger.info(`NEXT_B triggered (count: ${state.nextB})`);
+      broadcast();
+    } else if (name?.includes("PLAY")) {
+      state.playSnapshot++;
+      logger.info(`PLAY pressed - triggering AI remix (count: ${state.playSnapshot})`);
       broadcast();
     }
   });

@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fal } from "@fal-ai/client";
-import { getStylePrompt } from "@/lib/fal";
-import fs from "fs/promises";
-import path from "path";
+import { buildRemixPrompt } from "@/lib/fal";
 
 // Configure fal for server-side
 fal.config({
@@ -11,25 +9,82 @@ fal.config({
 
 export async function POST(request: NextRequest) {
   try {
-    const { imageData, styleValue } = await request.json();
-
-    if (!imageData) {
+    // Check for FAL_KEY
+    if (!process.env.FAL_KEY) {
+      console.error("[Snapshot] FAL_KEY environment variable is not set!");
       return NextResponse.json(
-        { error: "No image data provided" },
+        { error: "FAL_KEY not configured" },
+        { status: 500 }
+      );
+    }
+
+    const { imageA, imageB, crossfade, style, emotion, detail, motion } = await request.json();
+
+    if (!imageA || !imageB) {
+      return NextResponse.json(
+        { error: "Both image URLs (imageA and imageB) are required" },
         { status: 400 }
       );
     }
 
-    const prompt = getStylePrompt(styleValue ?? 0.5);
+    console.log("[Snapshot] Starting two-image blend + stylize pipeline");
+    console.log("[Snapshot] Image A:", imageA);
+    console.log("[Snapshot] Image B:", imageB);
+    console.log("[Snapshot] Crossfade (dissolve factor):", crossfade);
+    console.log("[Snapshot] Knob values - Style:", style, "Emotion:", emotion, "Detail:", detail, "Motion:", motion);
 
-    console.log("[Snapshot] Processing with prompt:", prompt);
-
-    // Call Fal.ai
-    const result = await fal.subscribe("fal-ai/fast-sdxl", {
+    // Step 1: Blend the two images using dissolve
+    console.log("[Snapshot] Step 1: Blending images with dissolve...");
+    const dissolveResult = await fal.subscribe("fal-ai/post-processing/dissolve", {
       input: {
-        image_url: imageData,
+        image_url: imageA,
+        dissolve_image_url: imageB,
+        dissolve_factor: crossfade ?? 0.5, // Use crossfader value as blend factor
+      },
+      logs: true,
+      onQueueUpdate: (update) => {
+        if (update.status === "IN_PROGRESS") {
+          console.log("[Snapshot] Dissolve processing...");
+        }
+      },
+    });
+
+    // Log full response to understand structure
+    console.log("[Snapshot] Dissolve result keys:", Object.keys(dissolveResult as object));
+    console.log("[Snapshot] Dissolve result:", JSON.stringify(dissolveResult, null, 2));
+
+    // The fal.subscribe returns { data, requestId } - the actual result is in data
+    const dissolveData = (dissolveResult as any).data || dissolveResult;
+    const blendedUrl = dissolveData?.images?.[0]?.url 
+      || dissolveData?.image?.url 
+      || dissolveData?.output?.url
+      || dissolveData?.url;
+    console.log("[Snapshot] Blended image URL:", blendedUrl);
+
+    if (!blendedUrl) {
+      console.error("[Snapshot] Dissolve failed - no blended image in response");
+      console.error("[Snapshot] Full dissolve response:", dissolveResult);
+      return NextResponse.json(
+        { error: "Failed to blend images - unexpected response format" },
+        { status: 500 }
+      );
+    }
+
+    // Step 2: Apply AI stylization to the blended image
+    console.log("[Snapshot] Step 2: Applying AI stylization...");
+    const prompt = buildRemixPrompt(
+      style ?? 0.5,
+      emotion ?? 0.5,
+      detail ?? 0.5,
+      motion ?? 0.5
+    );
+    console.log("[Snapshot] Style prompt:", prompt);
+
+    const stylizeResult = await fal.subscribe("fal-ai/fast-sdxl/image-to-image", {
+      input: {
+        image_url: blendedUrl,
         prompt: prompt,
-        negative_prompt: "blurry, low quality, distorted",
+        negative_prompt: "blurry, low quality, distorted, ugly, deformed",
         strength: 0.65,
         num_inference_steps: 25,
         guidance_scale: 7.5,
@@ -37,48 +92,46 @@ export async function POST(request: NextRequest) {
       logs: true,
       onQueueUpdate: (update) => {
         if (update.status === "IN_PROGRESS") {
-          console.log("[Snapshot] Processing...");
+          console.log("[Snapshot] Stylize processing...");
         }
       },
     });
 
-    // Get the generated image URL
-    const generatedUrl = (result as any).images?.[0]?.url;
+    console.log("[Snapshot] Stylize result keys:", Object.keys(stylizeResult as object));
+    
+    // Handle both { data, requestId } and direct result formats
+    const stylizeData = (stylizeResult as any).data || stylizeResult;
+    const finalUrl = stylizeData?.images?.[0]?.url;
+    console.log("[Snapshot] Final styled URL:", finalUrl);
 
-    if (!generatedUrl) {
+    if (!finalUrl) {
+      console.error("[Snapshot] Stylize failed - no output image");
+      console.error("[Snapshot] Full stylize response:", stylizeResult);
       return NextResponse.json(
-        { error: "No image generated" },
+        { error: "Failed to stylize blended image" },
         { status: 500 }
       );
     }
 
-    // Save to snapshots folder
-    const timestamp = Date.now();
-    const filename = `snapshot_${timestamp}.png`;
-    const snapshotsDir = path.join(process.cwd(), "public", "snapshots");
-
-    // Ensure directory exists
-    await fs.mkdir(snapshotsDir, { recursive: true });
-
-    // Download and save the image
-    const imageResponse = await fetch(generatedUrl);
-    const imageBuffer = await imageResponse.arrayBuffer();
-    await fs.writeFile(
-      path.join(snapshotsDir, filename),
-      Buffer.from(imageBuffer)
-    );
-
-    console.log("[Snapshot] Saved:", filename);
+    console.log("[Snapshot] Success! Two-stage pipeline complete");
 
     return NextResponse.json({
       success: true,
-      url: generatedUrl,
-      localPath: `/snapshots/${filename}`,
+      url: finalUrl,
+      blendedUrl: blendedUrl, // Also return intermediate result if useful
     });
-  } catch (error) {
-    console.error("[Snapshot] Error:", error);
+  } catch (error: unknown) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    console.error("[Snapshot] Error:", errorMessage);
+    console.error("[Snapshot] Stack:", errorStack);
+    
+    if (errorMessage.includes("FAL_KEY")) {
+      console.error("[Snapshot] FAL_KEY not configured - check .env.local");
+    }
+    
     return NextResponse.json(
-      { error: "Failed to process snapshot" },
+      { error: errorMessage || "Failed to process snapshot" },
       { status: 500 }
     );
   }

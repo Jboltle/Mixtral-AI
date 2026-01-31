@@ -1,12 +1,18 @@
 "use client";
 
 import { useRef, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import * as THREE from "three";
 import { useMidiStore } from "./midiStore";
 import { vertexShader, fragmentShader } from "./shaders";
 
+// Module-level variables to survive component remounts (React StrictMode, navigation)
+let lastProcessedSnapshot = 0;
+let isProcessingGlobal = false;
+
 export function WebGLCanvas() {
   console.log("[WebGL] WebGLCanvas component mounted");
+  const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const sceneRef = useRef<THREE.Scene | null>(null);
@@ -27,6 +33,9 @@ export function WebGLCanvas() {
   const freeze = useMidiStore((s) => s.freeze);
   const activeClipA = useMidiStore((s) => s.activeClipA);
   const activeClipB = useMidiStore((s) => s.activeClipB);
+  const playSnapshot = useMidiStore((s) => s.playSnapshot);
+  const setLastRemixUrl = useMidiStore((s) => s.setLastRemixUrl);
+  const setProcessing = useMidiStore((s) => s.setProcessing);
 
   // Initialize Three.js
   useEffect(() => {
@@ -234,6 +243,86 @@ export function WebGLCanvas() {
       loadMedia(activeClipB, videoBRef.current, materialRef.current.uniforms.uDeckB);
     }
   }, [activeClipB]);
+
+  // Handle PLAY button press - send both deck images to AI for blending
+  useEffect(() => {
+    // Use module-level guard to prevent duplicates across remounts
+    console.log("[WebGL] playSnapshot effect:", playSnapshot, "lastGlobal:", lastProcessedSnapshot, "processingGlobal:", isProcessingGlobal);
+    
+    if (playSnapshot === 0) return;
+    if (playSnapshot === lastProcessedSnapshot) {
+      console.log("[WebGL] Skipping - already processed this snapshot");
+      return;
+    }
+    if (isProcessingGlobal) {
+      console.log("[WebGL] Skipping - already processing globally");
+      return;
+    }
+
+    // Update module-level state immediately to prevent race conditions
+    lastProcessedSnapshot = playSnapshot;
+    isProcessingGlobal = true;
+    
+    console.log("[WebGL] Starting new remix for playSnapshot:", playSnapshot);
+
+    const blendAndRemix = async () => {
+      setProcessing(true);
+
+      try {
+        // Get current state from store
+        const store = useMidiStore.getState();
+        const imageA = store.activeClipA;
+        const imageB = store.activeClipB;
+        const currentCrossfade = store.crossfade;
+        const currentStyle = store.style;
+        const currentEmotion = store.emotion;
+        const currentDetail = store.detail;
+        const currentMotion = store.motion;
+
+        console.log("[WebGL] PLAY pressed - blending two images");
+        console.log("[WebGL] Image A:", imageA);
+        console.log("[WebGL] Image B:", imageB);
+        console.log("[WebGL] Crossfade:", currentCrossfade);
+
+        if (!imageA || !imageB) {
+          console.error("[WebGL] Need both deck images loaded to remix");
+          return;
+        }
+
+        // Send both image URLs to API for blending + stylization
+        const response = await fetch("/api/snapshot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageA,
+            imageB,
+            crossfade: currentCrossfade,
+            style: currentStyle,
+            emotion: currentEmotion,
+            detail: currentDetail,
+            motion: currentMotion,
+          }),
+        });
+
+        const data = await response.json();
+
+        if (data.url) {
+          console.log("[WebGL] AI remix complete:", data.url);
+          setLastRemixUrl(data.url);
+          router.push("/gallery");
+        } else if (data.error) {
+          console.error("[WebGL] AI remix error:", data.error);
+        }
+      } catch (error) {
+        console.error("[WebGL] Failed to blend/remix:", error);
+      } finally {
+        isProcessingGlobal = false;
+        setProcessing(false);
+      }
+    };
+
+    blendAndRemix();
+  }, [playSnapshot, setLastRemixUrl, setProcessing, router]);
 
   return <div ref={containerRef} className="w-full h-full" />;
 }

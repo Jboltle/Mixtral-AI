@@ -8,6 +8,27 @@ const nextConfig = {
     });
     return config;
   },
+  // Allow external images from Fal.ai and Pexels
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "**.fal.media",
+      },
+      {
+        protocol: "https",
+        hostname: "v3.fal.media",
+      },
+      {
+        protocol: "https",
+        hostname: "v3b.fal.media",
+      },
+      {
+        protocol: "https",
+        hostname: "images.pexels.com",
+      },
+    ],
+  },
 };
 
 export default nextConfig;

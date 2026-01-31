@@ -17,8 +17,12 @@ export interface MidiState {
   // Discrete state
   freeze: boolean;
   snapshot: number;
+  playSnapshot: number;  // Increments when PLAY button triggers AI remix
   nextA: number;
   nextB: number;
+
+  // AI Remix state
+  lastRemixUrl: string;
 
   // Loaded assets
   activeClipA: string;
@@ -39,6 +43,7 @@ export interface MidiState {
   triggerFreeze: () => void;
   triggerGlitch: () => void;
   triggerSnapshot: () => void;
+  setLastRemixUrl: (url: string) => void;
 
   // Mouse control (fallback when no MIDI)
   setStyle: (value: number) => void;
@@ -63,8 +68,11 @@ export const useMidiStore = create<MidiState>((set, get) => ({
 
   freeze: false,
   snapshot: 0,
+  playSnapshot: 0,
   nextA: 0,
   nextB: 0,
+
+  lastRemixUrl: "",
 
   activeClipA: "",
   activeClipB: "",
@@ -100,6 +108,9 @@ export const useMidiStore = create<MidiState>((set, get) => ({
 
   triggerSnapshot: () =>
     set((state) => ({ snapshot: state.snapshot + 1 })),
+
+  setLastRemixUrl: (lastRemixUrl) =>
+    set({ lastRemixUrl }),
 
   // Mouse controls
   setStyle: (style) => set({ style }),

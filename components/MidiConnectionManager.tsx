@@ -42,6 +42,7 @@ export function MidiConnectionManager() {
                 glitch: data.state.glitch,
                 freeze: data.state.freeze,
                 snapshot: data.state.snapshot,
+                playSnapshot: data.state.playSnapshot,
                 nextA: data.state.nextA,
                 nextB: data.state.nextB,
               });
