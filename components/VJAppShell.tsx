@@ -5,7 +5,8 @@ import { MidiConnectionManager } from "./MidiConnectionManager";
 import { TopBar } from "./TopBar";
 import { MainGrid } from "./MainGrid";
 import { PerformanceBar } from "./PerformanceBar";
-import { BrowseModal } from "./BrowseModal";
+import { BrowseModal } from "./BrowseModal"
+
 import { useMidiStore } from "./midiStore";
 
 export function VJAppShell() {

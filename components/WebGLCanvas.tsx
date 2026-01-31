@@ -148,6 +148,9 @@ export function WebGLCanvas() {
     u.uCrossfade.value = crossfade;
     u.uScratch.value = scratch;
     u.uGlitch.value = glitch;
+    
+    // Debug: log crossfade changes
+    console.log(`[WebGL] Crossfade: ${crossfade.toFixed(2)}, Style: ${style.toFixed(2)}`);
   }, [style, emotion, detail, motion, crossfade, scratch, glitch]);
 
   // Handle freeze
