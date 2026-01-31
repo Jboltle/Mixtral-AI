@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.log("[Snapshot] Starting style transfer pipeline");
+    console.log("[Snapshot] Starting image-to-image transformation pipeline");
     console.log("[Snapshot] Image A:", imageA);
     console.log("[Snapshot] Image B:", imageB);
     
@@ -43,16 +43,17 @@ export async function POST(request: NextRequest) {
     
     const cf = crossfade ?? 0.5;
 
-    // Get knob values with defaults
-    const r = realism ?? 0.5;
-    const m = medium ?? 0.5;
-    const e = emotion ?? 0.5;
-    const er = era ?? 0.5;
+    // Get style knob values (0-1 range)
+    const r = realism ?? 0.5;    // low=realistic, high=surreal
+    const m = medium ?? 0.5;     // low=digital, high=traditional
+    const e = emotion ?? 0.5;    // low=calm, high=intense
+    const er = era ?? 0.5;       // low=retro, high=futuristic
 
-    console.log("[Snapshot] Knob values - Realism:", r.toFixed(2), "Medium:", m.toFixed(2), "Emotion:", e.toFixed(2), "Era:", er.toFixed(2));
+    console.log("[Snapshot] Knobs - Realism:", r.toFixed(2), "Medium:", m.toFixed(2), 
+                "Emotion:", e.toFixed(2), "Era:", er.toFixed(2));
 
     // Step 1: Blend the two images using dissolve
-    console.log("[Snapshot] Step 1: Dissolving images (crossfade:", cf.toFixed(2), ")...");
+    console.log("[Snapshot] Step 1: Blending images (crossfade:", cf.toFixed(2), ")...");
     const dissolveResult = await fal.subscribe("fal-ai/post-processing/dissolve", {
       input: {
         image_url: imageA,
@@ -70,8 +71,7 @@ export async function POST(request: NextRequest) {
     const dissolveData = (dissolveResult as any).data || dissolveResult;
     const blendedUrl = dissolveData?.images?.[0]?.url 
       || dissolveData?.image?.url 
-      || dissolveData?.output?.url
-      || dissolveData?.url;
+      || dissolveData?.output?.url;
     
     if (!blendedUrl) {
       console.error("[Snapshot] Dissolve failed:", dissolveResult);
@@ -82,98 +82,89 @@ export async function POST(request: NextRequest) {
     }
     console.log("[Snapshot] Blended URL:", blendedUrl);
 
-    // Step 2: Select style based on knob positions
-    // Available styles: anime_character, cartoon_3d, hand_drawn_animation, cyberpunk_future,
-    // anime_game_style, comic_book_animation, animated_series, cartoon_animation, lofi_aesthetic,
-    // cottagecore, dark_academia, y2k, vaporwave, liminal_space, weirdcore, dreamcore, synthwave,
-    // outrun, photorealistic, hyperrealistic, digital_art, concept_art, impressionist, anime, pixel_art, claymation
+    // Step 2: Build a transformation prompt based on knobs
+    const promptParts: string[] = [];
     
-    // Determine style based on the most extreme knob
-    type StyleType = "anime_character" | "cartoon_3d" | "hand_drawn_animation" | "cyberpunk_future" |
-      "anime_game_style" | "comic_book_animation" | "animated_series" | "cartoon_animation" |
-      "lofi_aesthetic" | "cottagecore" | "dark_academia" | "y2k" | "vaporwave" | "liminal_space" |
-      "weirdcore" | "dreamcore" | "synthwave" | "outrun" | "photorealistic" | "hyperrealistic" |
-      "digital_art" | "concept_art" | "impressionist" | "anime" | "pixel_art" | "claymation";
+    // Core quality terms
+    promptParts.push("masterpiece", "best quality", "highly detailed");
     
-    let targetStyle: StyleType = "digital_art"; // default
-    
-    // Find the most extreme knob (furthest from 0.5)
-    const knobExtremity = [
-      { name: "realism", value: r, distance: Math.abs(r - 0.5) },
-      { name: "medium", value: m, distance: Math.abs(m - 0.5) },
-      { name: "emotion", value: e, distance: Math.abs(e - 0.5) },
-      { name: "era", value: er, distance: Math.abs(er - 0.5) },
-    ];
-    
-    const mostExtreme = knobExtremity.reduce((a, b) => a.distance > b.distance ? a : b);
-    
-    // Map knob values to styles
-    if (mostExtreme.name === "realism") {
-      if (r < 0.25) targetStyle = "hyperrealistic";
-      else if (r < 0.4) targetStyle = "photorealistic";
-      else if (r > 0.75) targetStyle = "dreamcore";
-      else if (r > 0.6) targetStyle = "weirdcore";
-    } else if (mostExtreme.name === "medium") {
-      if (m < 0.25) targetStyle = "digital_art";
-      else if (m < 0.4) targetStyle = "concept_art";
-      else if (m > 0.75) targetStyle = "impressionist";
-      else if (m > 0.6) targetStyle = "hand_drawn_animation";
-    } else if (mostExtreme.name === "emotion") {
-      if (e < 0.25) targetStyle = "lofi_aesthetic";
-      else if (e < 0.4) targetStyle = "cottagecore";
-      else if (e > 0.75) targetStyle = "dark_academia";
-      else if (e > 0.6) targetStyle = "liminal_space";
-    } else if (mostExtreme.name === "era") {
-      if (er < 0.25) targetStyle = "y2k";
-      else if (er < 0.4) targetStyle = "vaporwave";
-      else if (er > 0.75) targetStyle = "cyberpunk_future";
-      else if (er > 0.6) targetStyle = "synthwave";
+    // Realism spectrum: low = photorealistic, high = surreal/fantasy
+    if (r < 0.3) {
+      promptParts.push("photorealistic", "ultra realistic", "8k uhd", "dslr quality");
+    } else if (r < 0.5) {
+      promptParts.push("realistic", "detailed", "natural lighting");
+    } else if (r < 0.7) {
+      promptParts.push("stylized", "artistic interpretation", "enhanced colors");
+    } else {
+      promptParts.push("surreal", "dreamlike", "fantasy", "magical realism", "ethereal");
     }
     
-    // Special overrides for cartoon styles when multiple knobs align
-    if (m > 0.7 && r > 0.6) targetStyle = "cartoon_3d";
-    if (m > 0.7 && e < 0.3) targetStyle = "anime_character";
-    if (r > 0.8) targetStyle = "pixel_art";
-    if (m > 0.85) targetStyle = "claymation";
+    // Medium spectrum: low = digital/clean, high = traditional/textured
+    if (m < 0.3) {
+      promptParts.push("digital art", "clean lines", "sharp details", "modern");
+    } else if (m < 0.5) {
+      promptParts.push("digital painting", "polished", "refined");
+    } else if (m < 0.7) {
+      promptParts.push("painterly", "artistic", "textured brushstrokes");
+    } else {
+      promptParts.push("oil painting", "traditional media", "impasto", "visible brushwork");
+    }
     
-    console.log("[Snapshot] Step 2: Applying style transfer -", targetStyle);
+    // Emotion spectrum: low = calm/peaceful, high = dramatic/intense
+    if (e < 0.3) {
+      promptParts.push("peaceful", "serene", "tranquil", "soft lighting", "gentle");
+    } else if (e < 0.5) {
+      promptParts.push("calm", "balanced", "harmonious");
+    } else if (e < 0.7) {
+      promptParts.push("dynamic", "vibrant", "energetic");
+    } else {
+      promptParts.push("dramatic", "intense", "cinematic lighting", "epic", "powerful");
+    }
     
-    // Apply style transfer
-    const styleResult = await fal.subscribe("fal-ai/image-apps-v2/style-transfer", {
+    // Era spectrum: low = retro/vintage, high = futuristic/modern
+    if (er < 0.3) {
+      promptParts.push("vintage", "retro", "1970s aesthetic", "film grain", "nostalgic");
+    } else if (er < 0.5) {
+      promptParts.push("classic", "timeless", "elegant");
+    } else if (er < 0.7) {
+      promptParts.push("contemporary", "modern", "current");
+    } else {
+      promptParts.push("futuristic", "cyberpunk", "neon", "sci-fi", "high-tech");
+    }
+
+    const transformPrompt = promptParts.join(", ");
+    console.log("[Snapshot] Transform prompt:", transformPrompt);
+
+    // Step 3: Transform using Flux image-to-image
+    // Strength controls how much the AI changes the image (lower = more preservation)
+    // Calculate strength based on how extreme the knobs are from center
+    const avgExtremity = (Math.abs(r - 0.5) + Math.abs(m - 0.5) + Math.abs(e - 0.5) + Math.abs(er - 0.5)) / 4;
+    const strength = 0.35 + (avgExtremity * 0.4); // Range: 0.35 to 0.55 - preserve original
+    
+    console.log("[Snapshot] Step 2: Transforming with Flux (strength:", strength.toFixed(2), ")...");
+    
+    const transformResult = await fal.subscribe("fal-ai/flux/dev/image-to-image", {
       input: {
         image_url: blendedUrl,
-        target_style: targetStyle,
+        prompt: transformPrompt,
+        strength: strength,
+        num_inference_steps: 28,
+        guidance_scale: 3.5,
       },
       logs: true,
       onQueueUpdate: (update) => {
         if (update.status === "IN_PROGRESS") {
-          console.log("[Snapshot] Style transfer processing...");
+          console.log("[Snapshot] Flux transform processing...");
         }
       },
     });
     
-    const styleData = (styleResult as any).data || styleResult;
-    let finalUrl = styleData?.images?.[0]?.url;
+    const transformData = (transformResult as any).data || transformResult;
+    let finalUrl = transformData?.images?.[0]?.url;
     
-    // If style transfer fails, try cartoonify as fallback for cartoon styles
-    if (!finalUrl && (m > 0.6 || r > 0.6)) {
-      console.log("[Snapshot] Style transfer failed, trying cartoonify...");
-      const cartoonResult = await fal.subscribe("fal-ai/cartoonify", {
-        input: {
-          image_url: blendedUrl,
-          scale: 1 + (m * 0.5), // More cartoon effect when medium is high
-          guidance_scale: 3.5,
-          num_inference_steps: 28,
-        },
-        logs: true,
-      });
-      const cartoonData = (cartoonResult as any).data || cartoonResult;
-      finalUrl = cartoonData?.images?.[0]?.url;
-    }
-    
-    // Ultimate fallback: return blended image
+    // Fallback: if Flux fails, return the blended image
     if (!finalUrl) {
-      console.log("[Snapshot] All style methods failed, returning blended image");
+      console.log("[Snapshot] Flux transform failed, returning blended image");
       finalUrl = blendedUrl;
     }
 

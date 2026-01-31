@@ -2,16 +2,46 @@
 
 import { useMidiStore } from "./midiStore";
 
+// Get the transformation description based on knob value
+// These match the prompt building in snapshot/route.ts
+function getStyleForRealism(v: number): string {
+  if (v < 0.3) return "PHOTOREALISTIC";
+  if (v < 0.5) return "REALISTIC";
+  if (v < 0.7) return "STYLIZED";
+  return "SURREAL / FANTASY";
+}
+
+function getStyleForMedium(v: number): string {
+  if (v < 0.3) return "DIGITAL / CLEAN";
+  if (v < 0.5) return "POLISHED";
+  if (v < 0.7) return "PAINTERLY";
+  return "OIL PAINTING";
+}
+
+function getStyleForEmotion(v: number): string {
+  if (v < 0.3) return "PEACEFUL";
+  if (v < 0.5) return "CALM";
+  if (v < 0.7) return "DYNAMIC";
+  return "DRAMATIC";
+}
+
+function getStyleForEra(v: number): string {
+  if (v < 0.3) return "VINTAGE / RETRO";
+  if (v < 0.5) return "CLASSIC";
+  if (v < 0.7) return "CONTEMPORARY";
+  return "CYBERPUNK / FUTURE";
+}
+
 export function MixerHUD() {
-  // Deck A knobs (left side - AI prompts)
-  const lighting = useMidiStore((s) => s.lighting);
+  // AI Style knobs (these affect the style transfer)
   const realism = useMidiStore((s) => s.realism);
   const medium = useMidiStore((s) => s.medium);
-  const detail = useMidiStore((s) => s.detail);
-
-  // Deck B knobs (right side - AI prompts)
-  const era = useMidiStore((s) => s.era);
   const emotion = useMidiStore((s) => s.emotion);
+  const era = useMidiStore((s) => s.era);
+
+  // Other controls (not used for style but available)
+  const lighting = useMidiStore((s) => s.lighting);
+  const detail = useMidiStore((s) => s.detail);
   const color = useMidiStore((s) => s.color);
   const texture = useMidiStore((s) => s.texture);
 
@@ -23,16 +53,14 @@ export function MixerHUD() {
   const scaleB = useMidiStore((s) => s.scaleB);
   const filterA = useMidiStore((s) => s.filterA);
   const filterB = useMidiStore((s) => s.filterB);
-  const master = useMidiStore((s) => s.master);
-  const headphone = useMidiStore((s) => s.headphone);
 
   // Setters
-  const setLighting = useMidiStore((s) => s.setLighting);
   const setRealism = useMidiStore((s) => s.setRealism);
   const setMedium = useMidiStore((s) => s.setMedium);
-  const setDetail = useMidiStore((s) => s.setDetail);
-  const setEra = useMidiStore((s) => s.setEra);
   const setEmotion = useMidiStore((s) => s.setEmotion);
+  const setEra = useMidiStore((s) => s.setEra);
+  const setLighting = useMidiStore((s) => s.setLighting);
+  const setDetail = useMidiStore((s) => s.setDetail);
   const setColor = useMidiStore((s) => s.setColor);
   const setTexture = useMidiStore((s) => s.setTexture);
   const setCrossfade = useMidiStore((s) => s.setCrossfade);
@@ -42,28 +70,58 @@ export function MixerHUD() {
   const setScaleB = useMidiStore((s) => s.setScaleB);
   const setFilterA = useMidiStore((s) => s.setFilterA);
   const setFilterB = useMidiStore((s) => s.setFilterB);
-  const setMaster = useMidiStore((s) => s.setMaster);
-  const setHeadphone = useMidiStore((s) => s.setHeadphone);
 
   return (
     <div className="h-full flex flex-col p-3 gap-3 overflow-y-auto">
-      {/* Deck A - Left Side (Bass + 3 knobs) */}
-      <Section title="Deck A">
+      {/* AI Style Controls - These determine the output style */}
+      <Section title="AI Style Transfer">
+        <StyleSlider
+          label="REALISM"
+          value={realism}
+          onChange={setRealism}
+          leftLabel="PHOTO"
+          rightLabel="SURREAL"
+          activeStyle={getStyleForRealism(realism)}
+          color="amber"
+        />
+        <StyleSlider
+          label="MEDIUM"
+          value={medium}
+          onChange={setMedium}
+          leftLabel="DIGITAL"
+          rightLabel="PAINTED"
+          activeStyle={getStyleForMedium(medium)}
+          color="amber"
+        />
+        <StyleSlider
+          label="MOOD"
+          value={emotion}
+          onChange={setEmotion}
+          leftLabel="CALM"
+          rightLabel="INTENSE"
+          activeStyle={getStyleForEmotion(emotion)}
+          color="rose"
+        />
+        <StyleSlider
+          label="ERA"
+          value={era}
+          onChange={setEra}
+          leftLabel="RETRO"
+          rightLabel="FUTURE"
+          activeStyle={getStyleForEra(era)}
+          color="rose"
+        />
+      </Section>
+
+      {/* Visual Effects - Real-time shader controls */}
+      <Section title="Visual FX">
         <Slider
           label="LIGHTING"
           value={lighting}
           onChange={setLighting}
           leftLabel="DARK"
           rightLabel="BRIGHT"
-          color="amber"
-        />
-        <Slider
-          label="STYLE"
-          value={realism}
-          onChange={setRealism}
-          leftLabel="PHOTO"
-          rightLabel="ABSTRACT"
-          color="amber"
+          color="cyan"
         />
         <Slider
           label="DETAIL"
@@ -71,7 +129,7 @@ export function MixerHUD() {
           onChange={setDetail}
           leftLabel="SOFT"
           rightLabel="SHARP"
-          color="amber"
+          color="cyan"
         />
         <Slider
           label="COLOR"
@@ -79,35 +137,7 @@ export function MixerHUD() {
           onChange={setColor}
           leftLabel="MUTED"
           rightLabel="VIBRANT"
-          color="amber"
-        />
-      </Section>
-
-      {/* Deck B - Right Side (Bass + 3 knobs) */}
-      <Section title="Deck B">
-        <Slider
-          label="ERA"
-          value={era}
-          onChange={setEra}
-          leftLabel="VINTAGE"
-          rightLabel="FUTURE"
-          color="rose"
-        />
-        <Slider
-          label="EMOTION"
-          value={emotion}
-          onChange={setEmotion}
-          leftLabel="CALM"
-          rightLabel="CHAOS"
-          color="rose"
-        />
-        <Slider
-          label="MEDIUM"
-          value={medium}
-          onChange={setMedium}
-          leftLabel="PHOTO"
-          rightLabel="PAINTING"
-          color="rose"
+          color="cyan"
         />
         <Slider
           label="TEXTURE"
@@ -115,7 +145,7 @@ export function MixerHUD() {
           onChange={setTexture}
           leftLabel="SMOOTH"
           rightLabel="GRITTY"
-          color="rose"
+          color="cyan"
         />
       </Section>
 
@@ -135,7 +165,7 @@ export function MixerHUD() {
           onChange={setPositionX}
           leftLabel="LEFT"
           rightLabel="RIGHT"
-          color="cyan"
+          color="green"
         />
         <Slider
           label="PAN Y"
@@ -143,23 +173,23 @@ export function MixerHUD() {
           onChange={setPositionY}
           leftLabel="UP"
           rightLabel="DOWN"
-          color="cyan"
+          color="green"
         />
         <Slider
-          label="SCALE A"
+          label="ZOOM A"
           value={(scaleA - 0.5) / 1.5}
           onChange={(v) => setScaleA(0.5 + v * 1.5)}
           leftLabel="0.5x"
           rightLabel="2.0x"
-          color="green"
+          color="purple"
         />
         <Slider
-          label="SCALE B"
+          label="ZOOM B"
           value={(scaleB - 0.5) / 1.5}
           onChange={(v) => setScaleB(0.5 + v * 1.5)}
           leftLabel="0.5x"
           rightLabel="2.0x"
-          color="green"
+          color="purple"
         />
         <Slider
           label="FILTER A"
@@ -167,7 +197,7 @@ export function MixerHUD() {
           onChange={setFilterA}
           leftLabel="LO"
           rightLabel="HI"
-          color="purple"
+          color="white"
         />
         <Slider
           label="FILTER B"
@@ -175,22 +205,6 @@ export function MixerHUD() {
           onChange={setFilterB}
           leftLabel="LO"
           rightLabel="HI"
-          color="purple"
-        />
-        <Slider
-          label="MASTER"
-          value={master}
-          onChange={setMaster}
-          leftLabel="MIN"
-          rightLabel="MAX"
-          color="white"
-        />
-        <Slider
-          label="HEADPHONE"
-          value={headphone}
-          onChange={setHeadphone}
-          leftLabel="CUE"
-          rightLabel="MIX"
           color="white"
         />
       </Section>
@@ -220,23 +234,29 @@ interface SliderProps {
   color: "amber" | "rose" | "cyan" | "green" | "white" | "purple";
 }
 
-function Slider({
-  label,
-  value,
-  onChange,
-  leftLabel,
-  rightLabel,
-  color,
-}: SliderProps) {
-  const colorClasses = {
-    amber: "bg-amber-500",
-    rose: "bg-rose-500",
-    cyan: "bg-cyan-500",
-    green: "bg-green-500",
-    white: "bg-white",
-    purple: "bg-purple-500",
-  };
+interface StyleSliderProps extends SliderProps {
+  activeStyle: string;
+}
 
+const colorClasses = {
+  amber: "bg-amber-500",
+  rose: "bg-rose-500",
+  cyan: "bg-cyan-500",
+  green: "bg-green-500",
+  white: "bg-white",
+  purple: "bg-purple-500",
+};
+
+const textColorClasses = {
+  amber: "text-amber-400",
+  rose: "text-rose-400",
+  cyan: "text-cyan-400",
+  green: "text-green-400",
+  white: "text-white",
+  purple: "text-purple-400",
+};
+
+function useSliderDrag(onChange: (value: number) => void) {
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const updateValue = (clientX: number) => {
@@ -258,6 +278,67 @@ function Slider({
     window.addEventListener("mousemove", handleMouseMove);
     window.addEventListener("mouseup", handleMouseUp);
   };
+
+  return handleMouseDown;
+}
+
+// Style Slider with prominent active style display
+function StyleSlider({
+  label,
+  value,
+  onChange,
+  leftLabel,
+  rightLabel,
+  activeStyle,
+  color,
+}: StyleSliderProps) {
+  const handleMouseDown = useSliderDrag(onChange);
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-medium text-white/70">{label}</span>
+        <span className={`text-xs font-bold ${textColorClasses[color]}`}>
+          {activeStyle}
+        </span>
+      </div>
+
+      {/* Slider track */}
+      <div
+        className="h-3 bg-white/10 rounded-full cursor-pointer relative overflow-hidden"
+        onMouseDown={handleMouseDown}
+      >
+        {/* Filled portion */}
+        <div
+          className={`absolute inset-y-0 left-0 ${colorClasses[color]} rounded-full transition-all duration-75`}
+          style={{ width: `${(value ?? 0) * 100}%` }}
+        />
+        {/* Position markers */}
+        <div className="absolute inset-y-0 left-[25%] w-px bg-white/20" />
+        <div className="absolute inset-y-0 left-[40%] w-px bg-white/10" />
+        <div className="absolute inset-y-0 left-1/2 w-px bg-white/30" />
+        <div className="absolute inset-y-0 left-[60%] w-px bg-white/10" />
+        <div className="absolute inset-y-0 left-[75%] w-px bg-white/20" />
+      </div>
+
+      {/* Labels */}
+      <div className="flex items-center justify-between">
+        <span className="text-[10px] text-white/40">{leftLabel}</span>
+        <span className="text-[10px] text-white/40">{rightLabel}</span>
+      </div>
+    </div>
+  );
+}
+
+function Slider({
+  label,
+  value,
+  onChange,
+  leftLabel,
+  rightLabel,
+  color,
+}: SliderProps) {
+  const handleMouseDown = useSliderDrag(onChange);
 
   return (
     <div className="space-y-1">
