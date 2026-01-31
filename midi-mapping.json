@@ -23,18 +23,18 @@
       "description": "Deck B Jog Wheel → Position Y (relative mode)"
     },
     "cc_ch0_23": {
-      "name": "BASS_A",
+      "name": "LIGHTING",
       "type": "cc",
       "channel": 0,
       "controller": 23,
-      "description": "Deck A Bass knob (not used for effects)"
+      "description": "Deck A Bass knob → Lighting (Dark ↔ Bright)"
     },
     "cc_ch1_23": {
-      "name": "BASS_B",
+      "name": "ERA",
       "type": "cc",
       "channel": 1,
       "controller": 23,
-      "description": "Deck B Bass knob (not used for effects)"
+      "description": "Deck B Bass knob → Era (Vintage ↔ Futuristic)"
     },
     "cc_ch0_9": {
       "name": "FILTER_A",
@@ -51,32 +51,32 @@
       "description": "Deck B Filter knob"
     },
     "cc_ch0_24": {
-      "name": "STYLE",
+      "name": "REALISM",
       "type": "cc",
       "channel": 0,
       "controller": 24,
-      "description": "Deck A Knob 1 → Style (Anime ↔ Sketch)"
+      "description": "Deck A Knob 1 → Realism (Photorealistic ↔ Abstract)"
     },
     "cc_ch0_25": {
+      "name": "MEDIUM",
+      "type": "cc",
+      "channel": 0,
+      "controller": 25,
+      "description": "Deck A Knob 2 → Medium (Photography ↔ Painting)"
+    },
+    "cc_ch0_26": {
       "name": "DETAIL",
       "type": "cc",
       "channel": 0,
-      "controller": 25,
-      "description": "Deck A Knob 2 → Detail (Soft ↔ Sharp)"
-    },
-    "cc_ch0_26": {
-      "name": "FX_A",
-      "type": "cc",
-      "channel": 0,
       "controller": 26,
-      "description": "Deck A Knob 3 → Extra FX"
+      "description": "Deck A Knob 3 → Detail (Soft ↔ Sharp)"
     },
     "cc_ch1_25": {
-      "name": "FX_B_ALT",
+      "name": "COLOR",
       "type": "cc",
       "channel": 1,
       "controller": 25,
-      "description": "Deck B Knob 2 (available for mapping)"
+      "description": "Deck B Knob 2 → Color (Muted ↔ Vibrant)"
     },
     "cc_ch0_28": {
       "name": "SCALE_A",
@@ -128,11 +128,11 @@
       "description": "Deck B Knob 1 → Emotion (Calm ↔ Chaos)"
     },
     "cc_ch1_26": {
-      "name": "FX_B",
+      "name": "TEXTURE",
       "type": "cc",
       "channel": 1,
       "controller": 26,
-      "description": "Deck B Knob 3 → Extra FX"
+      "description": "Deck B Knob 3 → Texture (Smooth ↔ Gritty)"
     },
     "noteon_ch0_0": {
       "name": "CUE_A",

@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { imageA, imageB, crossfade, style, emotion, detail } = await request.json();
+    const { imageA, imageB, crossfade, realism, medium, emotion, detail, lighting, color, texture, era } = await request.json();
 
     if (!imageA || !imageB) {
       return NextResponse.json(
@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
     console.log("[Snapshot] Image A:", imageA);
     console.log("[Snapshot] Image B:", imageB);
     console.log("[Snapshot] Crossfade (dissolve factor):", crossfade);
-    console.log("[Snapshot] Knob values - Style:", style, "Emotion:", emotion, "Detail:", detail);
+    console.log("[Snapshot] Knob values - Realism:", realism, "Medium:", medium, "Emotion:", emotion, "Detail:", detail, "Lighting:", lighting, "Color:", color, "Texture:", texture, "Era:", era);
 
     // Step 1: Blend the two images using dissolve
     console.log("[Snapshot] Step 1: Blending images with dissolve...");
@@ -72,11 +72,16 @@ export async function POST(request: NextRequest) {
 
     // Step 2: Apply AI stylization to the blended image
     console.log("[Snapshot] Step 2: Applying AI stylization...");
-    const prompt = buildRemixPrompt(
-      style ?? 0.5,
-      emotion ?? 0.5,
-      detail ?? 0.5
-    );
+    const prompt = buildRemixPrompt({
+      realism: realism ?? 0.5,
+      medium: medium ?? 0.5,
+      emotion: emotion ?? 0.5,
+      detail: detail ?? 0.5,
+      lighting: lighting ?? 0.5,
+      color: color ?? 0.5,
+      texture: texture ?? 0.5,
+      era: era ?? 0.5,
+    });
     console.log("[Snapshot] Style prompt:", prompt);
 
     const stylizeResult = await fal.subscribe("fal-ai/fast-sdxl/image-to-image", {

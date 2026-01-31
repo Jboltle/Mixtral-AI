@@ -5,15 +5,26 @@ export interface MidiState {
   connected: boolean;
   deviceName: string;
 
-  // Continuous controls (0.0 - 1.0)
-  style: number;
-  emotion: number;
-  detail: number;
+  // Prompt controls (0.0 - 1.0)
+  realism: number;     // 0=photorealistic, 1=abstract
+  medium: number;      // 0=photography, 1=painting
+  emotion: number;     // 0=calm, 1=chaotic
+  detail: number;      // 0=soft, 1=sharp
+  lighting: number;    // 0=dark/moody, 1=bright/sunny
+  color: number;       // 0=muted, 1=vibrant
+  texture: number;     // 0=smooth, 1=gritty
+  era: number;         // 0=vintage, 1=futuristic
+
+  // Mixer controls
   crossfade: number;
   positionX: number;   // Image pan X (0=left, 0.5=center, 1=right)
   positionY: number;   // Image pan Y (0=top, 0.5=center, 1=bottom)
   scaleA: number;      // Deck A zoom (0.5-2.0)
   scaleB: number;      // Deck B zoom (0.5-2.0)
+  filterA: number;     // Deck A filter
+  filterB: number;     // Deck B filter
+  master: number;      // Master volume
+  headphone: number;   // Headphone mix
   scratch: number;
   glitch: number;
 
@@ -49,14 +60,23 @@ export interface MidiState {
   setLastRemixUrl: (url: string) => void;
 
   // Mouse control (fallback when no MIDI)
-  setStyle: (value: number) => void;
+  setRealism: (value: number) => void;
+  setMedium: (value: number) => void;
   setEmotion: (value: number) => void;
   setDetail: (value: number) => void;
+  setLighting: (value: number) => void;
+  setColor: (value: number) => void;
+  setTexture: (value: number) => void;
+  setEra: (value: number) => void;
   setCrossfade: (value: number) => void;
   setPositionX: (value: number) => void;
   setPositionY: (value: number) => void;
   setScaleA: (value: number) => void;
   setScaleB: (value: number) => void;
+  setFilterA: (value: number) => void;
+  setFilterB: (value: number) => void;
+  setMaster: (value: number) => void;
+  setHeadphone: (value: number) => void;
 }
 
 export const useMidiStore = create<MidiState>((set, get) => ({
@@ -64,14 +84,26 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   connected: false,
   deviceName: "",
 
-  style: 0.5,
+  // Prompt controls
+  realism: 0.5,
+  medium: 0.5,
   emotion: 0.5,
   detail: 0.5,
+  lighting: 0.5,
+  color: 0.5,
+  texture: 0.5,
+  era: 0.5,
+
+  // Mixer controls
   crossfade: 0.5,
   positionX: 0.5,
   positionY: 0.5,
   scaleA: 1.0,
   scaleB: 1.0,
+  filterA: 0.5,
+  filterB: 0.5,
+  master: 0.5,
+  headphone: 0.5,
   scratch: 0,
   glitch: 0,
 
@@ -122,12 +154,21 @@ export const useMidiStore = create<MidiState>((set, get) => ({
     set({ lastRemixUrl }),
 
   // Mouse controls
-  setStyle: (style) => set({ style }),
+  setRealism: (realism) => set({ realism }),
+  setMedium: (medium) => set({ medium }),
   setEmotion: (emotion) => set({ emotion }),
   setDetail: (detail) => set({ detail }),
+  setLighting: (lighting) => set({ lighting }),
+  setColor: (color) => set({ color }),
+  setTexture: (texture) => set({ texture }),
+  setEra: (era) => set({ era }),
   setCrossfade: (crossfade) => set({ crossfade }),
   setPositionX: (positionX) => set({ positionX }),
   setPositionY: (positionY) => set({ positionY }),
   setScaleA: (scaleA) => set({ scaleA }),
   setScaleB: (scaleB) => set({ scaleB }),
+  setFilterA: (filterA) => set({ filterA }),
+  setFilterB: (filterB) => set({ filterB }),
+  setMaster: (master) => set({ master }),
+  setHeadphone: (headphone) => set({ headphone }),
 }));

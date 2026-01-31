@@ -66,14 +66,25 @@ logger.info("=".repeat(60));
 const state = {
   connected: false,
   deviceName: "",
-  style: 0.5,      // Center = original
-  emotion: 0.5,
-  detail: 0.5,
+  // Prompt controls (0-1)
+  realism: 0.5,    // 0=photorealistic, 1=abstract
+  medium: 0.5,     // 0=photography, 1=painting
+  emotion: 0.5,    // 0=calm, 1=chaotic
+  detail: 0.5,     // 0=soft, 1=sharp
+  lighting: 0.5,   // 0=dark/moody, 1=bright/sunny
+  color: 0.5,      // 0=muted, 1=vibrant
+  texture: 0.5,    // 0=smooth, 1=gritty
+  era: 0.5,        // 0=vintage, 1=futuristic
+  // Mixer controls
   crossfade: 0.5,
   positionX: 0.5,  // Image pan X (0=left, 0.5=center, 1=right)
   positionY: 0.5,  // Image pan Y (0=top, 0.5=center, 1=bottom)
   scaleA: 1.0,     // Deck A zoom (0.5=50%, 1.0=100%, 2.0=200%)
   scaleB: 1.0,     // Deck B zoom
+  filterA: 0.5,    // Deck A filter
+  filterB: 0.5,    // Deck B filter
+  master: 0.5,     // Master volume
+  headphone: 0.5,  // Headphone mix
   scratch: 0,
   glitch: 0,
   freeze: false,
@@ -203,15 +214,19 @@ function attach(name) {
     logger.debug(`CC: ch${msg.channel} ctrl${msg.controller} val=${msg.value} (${v.toFixed(3)}) → ${name || "UNMAPPED"}`);
 
     // Map known controls to state
-    if (name?.includes("STYLE")) {
-      targets.style = v;
-      logger.info(`STYLE → ${v.toFixed(3)}`);
+    if (name === "REALISM") {
+      targets.realism = v;
+      logger.info(`REALISM → ${v.toFixed(3)}`);
+    }
+    else if (name === "MEDIUM") {
+      targets.medium = v;
+      logger.info(`MEDIUM → ${v.toFixed(3)}`);
     }
     else if (name?.includes("EMOTION")) {
       targets.emotion = v;
       logger.info(`EMOTION → ${v.toFixed(3)}`);
     }
-    else if (name?.includes("DETAIL")) {
+    else if (name === "DETAIL") {
       targets.detail = v;
       logger.info(`DETAIL → ${v.toFixed(3)}`);
     }
@@ -240,6 +255,38 @@ function attach(name) {
       // Volume B = Scale for Deck B (0.5x to 2.0x range)
       targets.scaleB = 0.5 + v * 1.5;
       logger.info(`SCALE_B → ${targets.scaleB.toFixed(3)}`);
+    }
+    else if (name === "LIGHTING") {
+      targets.lighting = v;
+      logger.info(`LIGHTING → ${v.toFixed(3)}`);
+    }
+    else if (name === "COLOR") {
+      targets.color = v;
+      logger.info(`COLOR → ${v.toFixed(3)}`);
+    }
+    else if (name === "TEXTURE") {
+      targets.texture = v;
+      logger.info(`TEXTURE → ${v.toFixed(3)}`);
+    }
+    else if (name === "ERA") {
+      targets.era = v;
+      logger.info(`ERA → ${v.toFixed(3)}`);
+    }
+    else if (name === "FILTER_A") {
+      targets.filterA = v;
+      logger.info(`FILTER_A → ${v.toFixed(3)}`);
+    }
+    else if (name === "FILTER_B") {
+      targets.filterB = v;
+      logger.info(`FILTER_B → ${v.toFixed(3)}`);
+    }
+    else if (name === "MASTER") {
+      targets.master = v;
+      logger.info(`MASTER → ${v.toFixed(3)}`);
+    }
+    else if (name === "HEADPHONE") {
+      targets.headphone = v;
+      logger.info(`HEADPHONE → ${v.toFixed(3)}`);
     }
     else if (name?.includes("SCRATCH")) {
       // Global scratch control adds impulse
@@ -345,15 +392,26 @@ setInterval(() => {
 
 let frameCount = 0;
 setInterval(() => {
-  // Smooth continuous values
-  state.style = lerp(state.style, targets.style, SMOOTH);
+  // Smooth continuous values - prompt controls
+  state.realism = lerp(state.realism, targets.realism, SMOOTH);
+  state.medium = lerp(state.medium, targets.medium, SMOOTH);
   state.emotion = lerp(state.emotion, targets.emotion, SMOOTH);
   state.detail = lerp(state.detail, targets.detail, SMOOTH);
+  state.lighting = lerp(state.lighting, targets.lighting, SMOOTH);
+  state.color = lerp(state.color, targets.color, SMOOTH);
+  state.texture = lerp(state.texture, targets.texture, SMOOTH);
+  state.era = lerp(state.era, targets.era, SMOOTH);
+  
+  // Smooth continuous values - mixer controls
   state.crossfade = lerp(state.crossfade, targets.crossfade, SMOOTH);
   state.positionX = lerp(state.positionX, targets.positionX, SMOOTH);
   state.positionY = lerp(state.positionY, targets.positionY, SMOOTH);
   state.scaleA = lerp(state.scaleA, targets.scaleA, SMOOTH);
   state.scaleB = lerp(state.scaleB, targets.scaleB, SMOOTH);
+  state.filterA = lerp(state.filterA, targets.filterA, SMOOTH);
+  state.filterB = lerp(state.filterB, targets.filterB, SMOOTH);
+  state.master = lerp(state.master, targets.master, SMOOTH);
+  state.headphone = lerp(state.headphone, targets.headphone, SMOOTH);
 
   // Decay impulses
   state.scratch = lerp(state.scratch, 0, 0.15);
@@ -364,7 +422,7 @@ setInterval(() => {
   // Log state periodically (every 5 seconds)
   frameCount++;
   if (frameCount % 300 === 0) {
-    logger.debug(`State: style=${state.style.toFixed(2)} emotion=${state.emotion.toFixed(2)} detail=${state.detail.toFixed(2)} posX=${state.positionX.toFixed(2)} posY=${state.positionY.toFixed(2)} scaleA=${state.scaleA.toFixed(2)} scaleB=${state.scaleB.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
+    logger.debug(`State: realism=${state.realism.toFixed(2)} medium=${state.medium.toFixed(2)} emotion=${state.emotion.toFixed(2)} detail=${state.detail.toFixed(2)} lighting=${state.lighting.toFixed(2)} color=${state.color.toFixed(2)} texture=${state.texture.toFixed(2)} era=${state.era.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
   }
 }, 16); // ~60fps
 

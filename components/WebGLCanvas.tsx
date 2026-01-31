@@ -11,7 +11,6 @@ let lastProcessedSnapshot = 0;
 let isProcessingGlobal = false;
 
 export function WebGLCanvas() {
-  console.log("[WebGL] WebGLCanvas component mounted");
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -23,7 +22,8 @@ export function WebGLCanvas() {
   const frameIdRef = useRef<number>(0);
 
   // Get state from store
-  const style = useMidiStore((s) => s.style);
+  const realism = useMidiStore((s) => s.realism);
+  const medium = useMidiStore((s) => s.medium);
   const emotion = useMidiStore((s) => s.emotion);
   const detail = useMidiStore((s) => s.detail);
   const crossfade = useMidiStore((s) => s.crossfade);
@@ -42,17 +42,14 @@ export function WebGLCanvas() {
 
   // Initialize Three.js
   useEffect(() => {
-    console.log("[WebGL] useEffect running, containerRef:", containerRef.current);
     if (!containerRef.current) return;
 
     const container = containerRef.current;
     const width = container.clientWidth;
     const height = container.clientHeight;
-    console.log("[WebGL] Container size:", width, "x", height);
 
     // Renderer
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    console.log("[WebGL] Renderer created");
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
@@ -202,12 +199,15 @@ export function WebGLCanvas() {
   }, []);
 
   // Update uniforms when values change
+  // Map store values to shader uniforms for visual preview
   useEffect(() => {
     if (!materialRef.current) return;
     const u = materialRef.current.uniforms;
-    u.uStyle.value = style;
-    u.uEmotion.value = emotion;
-    u.uDetail.value = detail;
+    // Map prompt controls to shader visual effects
+    u.uStyle.value = realism;     // Realism controls shader style (anime ↔ sketch)
+    u.uEmotion.value = emotion;   // Emotion controls shader mood
+    u.uDetail.value = detail;     // Detail controls shader sharpness
+    // Mixer controls
     u.uCrossfade.value = crossfade;
     u.uPositionX.value = positionX;
     u.uPositionY.value = positionY;
@@ -215,10 +215,7 @@ export function WebGLCanvas() {
     u.uScaleB.value = scaleB;
     u.uScratch.value = scratch;
     u.uGlitch.value = glitch;
-    
-    // Debug: log crossfade changes
-    console.log(`[WebGL] Crossfade: ${crossfade.toFixed(2)}, PosX: ${positionX.toFixed(2)}, PosY: ${positionY.toFixed(2)}, ScaleA: ${scaleA.toFixed(2)}, ScaleB: ${scaleB.toFixed(2)}`);
-  }, [style, emotion, detail, crossfade, positionX, positionY, scaleA, scaleB, scratch, glitch]);
+  }, [realism, medium, emotion, detail, crossfade, positionX, positionY, scaleA, scaleB, scratch, glitch]);
 
   // Handle freeze
   useEffect(() => {
@@ -241,14 +238,12 @@ export function WebGLCanvas() {
   // Load media when clip changes
   useEffect(() => {
     if (activeClipA && materialRef.current) {
-      console.log("[WebGL] Loading Deck A:", activeClipA);
       loadMedia(activeClipA, videoARef.current, materialRef.current.uniforms.uDeckA);
     }
   }, [activeClipA]);
 
   useEffect(() => {
     if (activeClipB && materialRef.current) {
-      console.log("[WebGL] Loading Deck B:", activeClipB);
       loadMedia(activeClipB, videoBRef.current, materialRef.current.uniforms.uDeckB);
     }
   }, [activeClipB]);
@@ -256,23 +251,15 @@ export function WebGLCanvas() {
   // Handle PLAY button press - send both deck images to AI for blending
   useEffect(() => {
     // Use module-level guard to prevent duplicates across remounts
-    console.log("[WebGL] playSnapshot effect:", playSnapshot, "lastGlobal:", lastProcessedSnapshot, "processingGlobal:", isProcessingGlobal);
-    
     if (playSnapshot === 0) return;
-    if (playSnapshot === lastProcessedSnapshot) {
-      console.log("[WebGL] Skipping - already processed this snapshot");
-      return;
-    }
-    if (isProcessingGlobal) {
-      console.log("[WebGL] Skipping - already processing globally");
-      return;
-    }
+    if (playSnapshot === lastProcessedSnapshot) return;
+    if (isProcessingGlobal) return;
 
     // Update module-level state immediately to prevent race conditions
     lastProcessedSnapshot = playSnapshot;
     isProcessingGlobal = true;
     
-    console.log("[WebGL] Starting new remix for playSnapshot:", playSnapshot);
+    console.log("[WebGL] Starting AI remix...");
 
     const blendAndRemix = async () => {
       setProcessing(true);
@@ -282,20 +269,13 @@ export function WebGLCanvas() {
         const store = useMidiStore.getState();
         const imageA = store.activeClipA;
         const imageB = store.activeClipB;
-        const currentCrossfade = store.crossfade;
-        const currentStyle = store.style;
-        const currentEmotion = store.emotion;
-        const currentDetail = store.detail;
-
-        console.log("[WebGL] PLAY pressed - blending two images");
-        console.log("[WebGL] Image A:", imageA);
-        console.log("[WebGL] Image B:", imageB);
-        console.log("[WebGL] Crossfade:", currentCrossfade);
 
         if (!imageA || !imageB) {
           console.error("[WebGL] Need both deck images loaded to remix");
           return;
         }
+
+        console.log("[WebGL] Blending images with crossfade:", store.crossfade.toFixed(2));
 
         // Send both image URLs to API for blending + stylization
         const response = await fetch("/api/snapshot", {
@@ -304,10 +284,15 @@ export function WebGLCanvas() {
           body: JSON.stringify({
             imageA,
             imageB,
-            crossfade: currentCrossfade,
-            style: currentStyle,
-            emotion: currentEmotion,
-            detail: currentDetail,
+            crossfade: store.crossfade,
+            realism: store.realism,
+            medium: store.medium,
+            emotion: store.emotion,
+            detail: store.detail,
+            lighting: store.lighting,
+            color: store.color,
+            texture: store.texture,
+            era: store.era,
           }),
         });
 
@@ -357,8 +342,6 @@ function loadMedia(
   video: HTMLVideoElement | null, 
   uniform: { value: THREE.Texture }
 ) {
-  console.log("[WebGL] loadMedia called with path:", path);
-  console.log("[WebGL] isVideoUrl:", isVideoUrl(path), "isImageUrl:", isImageUrl(path));
   
   // Check if it's a video first (more specific check)
   if (isVideoUrl(path)) {
@@ -380,29 +363,21 @@ function loadMedia(
       // Assign the video texture to the uniform
       uniform.value = videoTexture;
       
-      video.play().catch((e) => {
-        console.log("[WebGL] Video autoplay blocked:", e);
-      });
-      console.log("[WebGL] Loading video:", path);
+      video.play().catch(() => {});
     }
   } else if (isImageUrl(path)) {
     // Load image
-    console.log("[WebGL] Creating TextureLoader for image...");
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin("anonymous");
     loader.load(
       path,
       (texture) => {
-        console.log("[WebGL] Image texture created successfully");
         texture.minFilter = THREE.LinearFilter;
         texture.magFilter = THREE.LinearFilter;
         texture.needsUpdate = true;
         uniform.value = texture;
-        console.log("[WebGL] Loaded image and set uniform:", path);
       },
-      (progress) => {
-        console.log("[WebGL] Loading progress:", progress);
-      },
+      undefined,
       (error) => {
         console.error("[WebGL] Failed to load image:", path, error);
       }
@@ -426,10 +401,7 @@ function loadMedia(
     videoTexture.generateMipmaps = false;
     uniform.value = videoTexture;
     
-    video.play().catch((e) => {
-      console.log("[WebGL] Video autoplay blocked");
-    });
-    console.log("[WebGL] Loading local video:", videoPath);
+    video.play().catch(() => {});
   }
 }
 
