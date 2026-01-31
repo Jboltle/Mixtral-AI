@@ -1,0 +1,110 @@
+import { create } from "zustand";
+
+export interface MidiState {
+  // Connection
+  connected: boolean;
+  deviceName: string;
+
+  // Continuous controls (0.0 - 1.0)
+  style: number;
+  emotion: number;
+  detail: number;
+  motion: number;
+  crossfade: number;
+  scratch: number;
+  glitch: number;
+
+  // Discrete state
+  freeze: boolean;
+  snapshot: number;
+  nextA: number;
+  nextB: number;
+
+  // Loaded assets
+  activeClipA: string;
+  activeClipB: string;
+
+  // UI state
+  browseOpen: boolean;
+  targetDeck: "A" | "B";
+  processing: boolean;
+
+  // Actions
+  setConnected: (connected: boolean, deviceName?: string) => void;
+  updateFromMidi: (data: Partial<MidiState>) => void;
+  setBrowseOpen: (open: boolean) => void;
+  setTargetDeck: (deck: "A" | "B") => void;
+  setActiveClip: (deck: "A" | "B", clip: string) => void;
+  setProcessing: (processing: boolean) => void;
+  triggerFreeze: () => void;
+  triggerGlitch: () => void;
+  triggerSnapshot: () => void;
+
+  // Mouse control (fallback when no MIDI)
+  setStyle: (value: number) => void;
+  setEmotion: (value: number) => void;
+  setDetail: (value: number) => void;
+  setMotion: (value: number) => void;
+  setCrossfade: (value: number) => void;
+}
+
+export const useMidiStore = create<MidiState>((set, get) => ({
+  // Initial state
+  connected: false,
+  deviceName: "",
+
+  style: 0.5,
+  emotion: 0.5,
+  detail: 0.5,
+  motion: 0.5,
+  crossfade: 0.5,
+  scratch: 0,
+  glitch: 0,
+
+  freeze: false,
+  snapshot: 0,
+  nextA: 0,
+  nextB: 0,
+
+  activeClipA: "",
+  activeClipB: "",
+
+  browseOpen: false,
+  targetDeck: "A",
+  processing: false,
+
+  // Actions
+  setConnected: (connected, deviceName = "") =>
+    set({ connected, deviceName }),
+
+  updateFromMidi: (data) =>
+    set((state) => ({ ...state, ...data })),
+
+  setBrowseOpen: (browseOpen) =>
+    set({ browseOpen }),
+
+  setTargetDeck: (targetDeck) =>
+    set({ targetDeck }),
+
+  setActiveClip: (deck, clip) =>
+    set(deck === "A" ? { activeClipA: clip } : { activeClipB: clip }),
+
+  setProcessing: (processing) =>
+    set({ processing }),
+
+  triggerFreeze: () =>
+    set((state) => ({ freeze: !state.freeze })),
+
+  triggerGlitch: () =>
+    set({ glitch: 1 }),
+
+  triggerSnapshot: () =>
+    set((state) => ({ snapshot: state.snapshot + 1 })),
+
+  // Mouse controls
+  setStyle: (style) => set({ style }),
+  setEmotion: (emotion) => set({ emotion }),
+  setDetail: (detail) => set({ detail }),
+  setMotion: (motion) => set({ motion }),
+  setCrossfade: (crossfade) => set({ crossfade }),
+}));

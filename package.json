@@ -1,0 +1,37 @@
+{
+  "name": "visual-dj",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n NEXT,MIDI -c cyan,magenta \"next dev\" \"node scripts/midi-bridge.mjs\"",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "midi:discover": "node scripts/midi-discover.mjs",
+    "midi:bridge": "node scripts/midi-bridge.mjs"
+  },
+  "dependencies": {
+    "@fal-ai/client": "^1.8.4",
+    "@react-three/fiber": "^8.17.0",
+    "easymidi": "^3.1.0",
+    "install": "^0.13.0",
+    "next": "^14.2.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "three": "^0.170.0",
+    "ws": "^8.18.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@types/three": "^0.170.0",
+    "@types/ws": "^8.5.12",
+    "concurrently": "^9.0.0",
+    "typescript": "^5.6.0",
+    "tailwindcss": "^3.4.0",
+    "postcss": "^8.4.0",
+    "autoprefixer": "^10.4.20"
+  }
+}
