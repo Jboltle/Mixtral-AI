@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useMidiStore } from "./midiStore";
 
 interface MediaItem {
@@ -40,13 +40,23 @@ export function BrowseModal() {
   const targetDeck = useMidiStore((s) => s.targetDeck);
   const setTargetDeck = useMidiStore((s) => s.setTargetDeck);
   const setActiveClip = useMidiStore((s) => s.setActiveClip);
+  
+  // MIDI browse controls
+  const browseIndex = useMidiStore((s) => s.browseIndex);
+  const browseToggle = useMidiStore((s) => s.browseToggle);
+  const loadA = useMidiStore((s) => s.loadA);
+  const loadB = useMidiStore((s) => s.loadB);
 
   const [showVideos, setShowVideos] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("portrait");
+  const [categoryIndex, setCategoryIndex] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
+  
+  // Navigation level: "category" or "image"
+  const [browseLevel, setBrowseLevel] = useState<"category" | "image">("category");
 
   const categories = showVideos ? VIDEO_CATEGORIES : PHOTO_CATEGORIES;
 
@@ -162,6 +172,87 @@ export function BrowseModal() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [items.length, showVideos, handleLoad, setTargetDeck]);
 
+  // MIDI browse knob navigation - handles both category and image levels
+  const prevBrowseIndex = useRef(browseIndex);
+  useEffect(() => {
+    if (browseIndex !== prevBrowseIndex.current) {
+      const delta = browseIndex - prevBrowseIndex.current;
+      
+      if (browseLevel === "category") {
+        // Navigate categories
+        setCategoryIndex((i) => {
+          const newIndex = Math.max(0, Math.min(categories.length - 1, i + delta));
+          const newCategory = categories[newIndex].id;
+          console.log("[BrowseModal] Category navigation:", newCategory);
+          setSelectedCategory(newCategory);
+          setSearchQuery("");
+          return newIndex;
+        });
+      } else {
+        // Navigate images
+        if (items.length > 0) {
+          console.log("[BrowseModal] Image navigation, delta:", delta);
+          setSelectedIndex((i) => {
+            const newIndex = i + delta;
+            return Math.max(0, Math.min(items.length - 1, newIndex));
+          });
+        }
+      }
+      prevBrowseIndex.current = browseIndex;
+    }
+  }, [browseIndex, browseLevel, categories, items.length]);
+
+  // MIDI MODE button - enter category, go back, or close modal
+  const prevBrowseToggle = useRef(browseToggle);
+  useEffect(() => {
+    if (browseToggle !== prevBrowseToggle.current) {
+      if (browseLevel === "category") {
+        // Enter the selected category (switch to image mode)
+        console.log("[BrowseModal] MODE: Entering category", selectedCategory);
+        setBrowseLevel("image");
+      } else {
+        // In image mode - go back to category selection
+        console.log("[BrowseModal] MODE: Back to categories");
+        setBrowseLevel("category");
+      }
+      prevBrowseToggle.current = browseToggle;
+    }
+  }, [browseToggle, browseLevel, selectedCategory]);
+
+  // Log when modal mounts
+  useEffect(() => {
+    console.log("[BrowseModal] Modal mounted, level:", browseLevel);
+    return () => console.log("[BrowseModal] Modal unmounted");
+  }, [browseLevel]);
+
+  // MIDI SHIFT_A (loadA state) - Load to Deck A
+  const prevLoadA = useRef(loadA);
+  useEffect(() => {
+    if (loadA !== prevLoadA.current && browseLevel === "image" && items.length > 0) {
+      const item = items[selectedIndex];
+      if (item) {
+        console.log("[Browse] SHIFT_A → Load to Deck A:", item.url);
+        setActiveClip("A", item.url);
+        setBrowseOpen(false);
+      }
+      prevLoadA.current = loadA;
+    }
+  }, [loadA, browseLevel, items, selectedIndex, setActiveClip, setBrowseOpen]);
+
+  // MIDI SHIFT_B (loadB state) - Load to Deck B
+  const prevLoadB = useRef(loadB);
+  useEffect(() => {
+    if (loadB !== prevLoadB.current && browseLevel === "image" && items.length > 0) {
+      const item = items[selectedIndex];
+      if (item) {
+        console.log("[Browse] SHIFT_B → Load to Deck B:", item.url);
+        setActiveClip("B", item.url);
+        setBrowseOpen(false);
+      }
+      prevLoadB.current = loadB;
+    }
+  }, [loadB, browseLevel, items, selectedIndex, setActiveClip, setBrowseOpen]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
       <div className="w-[900px] max-w-[95vw] max-h-[85vh] bg-gray-900 rounded-lg border border-white/10 overflow-hidden flex flex-col">
@@ -230,17 +321,28 @@ export function BrowseModal() {
         {/* Content */}
         <div className="flex-1 flex overflow-hidden">
           {/* Categories */}
-          <div className="w-36 border-r border-white/10 p-2 overflow-y-auto">
-            {categories.map((category) => (
+          <div className={`w-36 border-r p-2 overflow-y-auto transition-colors ${
+            browseLevel === "category" 
+              ? "border-amber-500/50 bg-amber-500/5" 
+              : "border-white/10"
+          }`}>
+            {browseLevel === "category" && (
+              <div className="text-xs text-amber-400 mb-2 px-2 font-medium">SELECT CATEGORY</div>
+            )}
+            {categories.map((category, index) => (
               <button
                 key={category.id}
                 onClick={() => {
+                  setCategoryIndex(index);
                   setSelectedCategory(category.id);
                   setSearchQuery("");
+                  setBrowseLevel("image");
                 }}
                 className={`w-full text-left px-3 py-2 rounded flex items-center gap-2 transition-colors ${
                   selectedCategory === category.id && !searchQuery
-                    ? "bg-amber-500/20 text-amber-400"
+                    ? browseLevel === "category"
+                      ? "bg-amber-500 text-black ring-2 ring-amber-300"
+                      : "bg-amber-500/20 text-amber-400"
                     : "text-white/70 hover:bg-white/5"
                 }`}
               >
@@ -251,7 +353,15 @@ export function BrowseModal() {
           </div>
 
           {/* Items grid */}
-          <div className="flex-1 p-3 overflow-y-auto">
+          <div className={`flex-1 p-3 overflow-y-auto transition-colors ${
+            browseLevel === "image" ? "bg-cyan-500/5" : ""
+          }`}>
+            {browseLevel === "image" && (
+              <div className="text-xs text-cyan-400 mb-2 font-medium">SELECT IMAGE • SHIFT A/B TO LOAD</div>
+            )}
+            {browseLevel === "category" && (
+              <div className="text-xs text-white/40 mb-2">Press MODE to enter category</div>
+            )}
             {loading ? (
               <div className="flex items-center justify-center h-full">
                 <div className="text-white/50">Loading from Pexels...</div>
@@ -265,11 +375,16 @@ export function BrowseModal() {
                 {items.map((item, index) => (
                   <button
                     key={item.id}
-                    onClick={() => setSelectedIndex(index)}
+                    onClick={() => {
+                      setSelectedIndex(index);
+                      setBrowseLevel("image");
+                    }}
                     onDoubleClick={handleLoad}
                     className={`relative aspect-video rounded-lg overflow-hidden border-2 transition-all group ${
-                      index === selectedIndex
-                        ? "border-amber-500 ring-2 ring-amber-500/30"
+                      index === selectedIndex && browseLevel === "image"
+                        ? "border-cyan-500 ring-2 ring-cyan-500/30"
+                        : index === selectedIndex
+                        ? "border-amber-500/50"
                         : "border-transparent hover:border-white/20"
                     }`}
                   >
@@ -334,10 +449,10 @@ export function BrowseModal() {
         <div className="p-3 border-t border-white/10 flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="flex gap-3 text-xs text-white/40">
-              <span>[Esc] Close</span>
-              <span>[Arrows] Navigate</span>
-              <span>[Enter] Load</span>
-              <span>[Tab] Photos/Videos</span>
+              <span>[Mode] {browseLevel === "category" ? "Enter" : "Back"}</span>
+              <span>[Browse Knob] Navigate</span>
+              <span>[Shift A] Deck A</span>
+              <span>[Shift B] Deck B</span>
             </div>
             {/* Pexels Attribution */}
             <a

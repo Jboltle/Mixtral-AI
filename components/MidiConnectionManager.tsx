@@ -57,6 +57,11 @@ export function MidiConnectionManager() {
                 playSnapshot: data.state.playSnapshot,
                 nextA: data.state.nextA,
                 nextB: data.state.nextB,
+                // Browse controls
+                browseIndex: data.state.browseIndex,
+                loadA: data.state.loadA,
+                loadB: data.state.loadB,
+                browseToggle: data.state.browseToggle,
               });
             }
           } catch (e) {

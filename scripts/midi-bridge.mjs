@@ -92,6 +92,11 @@ const state = {
   playSnapshot: 0, // Increments on PLAY button for AI remix
   nextA: 0,        // Increments on next clip A
   nextB: 0,        // Increments on next clip B
+  // Browse controls
+  browseIndex: 0,  // Current browse selection index (increments/decrements with knob)
+  loadA: 0,        // Increments on SHIFT_A to load to Deck A
+  loadB: 0,        // Increments on SHIFT_B to load to Deck B
+  browseToggle: 0, // Increments on MODE to toggle browse modal / enter-exit levels
 };
 
 const targets = { ...state };
@@ -294,6 +299,15 @@ function attach(name) {
       targets.scratch = clamp01(targets.scratch + impulse * 0.3);
       logger.info(`SCRATCH impulse → ${targets.scratch.toFixed(3)}`);
     }
+    else if (name === "BROWSE_KNOB") {
+      // Relative encoder: 1 = CW (forward), 127 = CCW (backward)
+      const delta = msg.value === 1 ? 1 : msg.value === 127 ? -1 : 0;
+      if (delta !== 0) {
+        state.browseIndex += delta;
+        logger.info(`BROWSE_KNOB → index ${state.browseIndex} (delta: ${delta})`);
+        broadcast();
+      }
+    }
   });
 
   // Note On (pads/buttons)
@@ -328,6 +342,26 @@ function attach(name) {
     } else if (name?.includes("PLAY")) {
       state.playSnapshot++;
       logger.info(`PLAY pressed - triggering AI remix (count: ${state.playSnapshot})`);
+      broadcast();
+    } else if (name === "LOAD_A") {
+      state.loadA++;
+      logger.info(`LOAD_A pressed (count: ${state.loadA})`);
+      broadcast();
+    } else if (name === "LOAD_B") {
+      state.loadB++;
+      logger.info(`LOAD_B pressed (count: ${state.loadB})`);
+      broadcast();
+    } else if (name === "BROWSE_PUSH" || name === "MODE") {
+      state.browseToggle++;
+      logger.info(`${name} pressed - toggle browse modal (count: ${state.browseToggle})`);
+      broadcast();
+    } else if (name === "SHIFT_A") {
+      state.loadA++;
+      logger.info(`SHIFT_A pressed - load to Deck A (count: ${state.loadA})`);
+      broadcast();
+    } else if (name === "SHIFT_B") {
+      state.loadB++;
+      logger.info(`SHIFT_B pressed - load to Deck B (count: ${state.loadB})`);
       broadcast();
     }
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import { MidiConnectionManager } from "./MidiConnectionManager";
 import { TopBar } from "./TopBar";
 import { MainGrid } from "./MainGrid";
@@ -16,6 +16,7 @@ export function VJAppShell() {
   const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
   const triggerFreeze = useMidiStore((s) => s.triggerFreeze);
   const setTargetDeck = useMidiStore((s) => s.setTargetDeck);
+  const browseToggle = useMidiStore((s) => s.browseToggle);
 
   // Global keyboard shortcuts
   const handleKeyDown = useCallback(
@@ -62,6 +63,22 @@ export function VJAppShell() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
+
+  // MIDI BROWSE_PUSH button to open browse modal (only when closed)
+  // When modal is open, BrowseModal handles browseToggle for level navigation
+  const prevBrowseToggle = useRef(browseToggle);
+  useEffect(() => {
+    console.log("[VJAppShell] browseToggle changed:", browseToggle, "prev:", prevBrowseToggle.current, "browseOpen:", browseOpen);
+    if (browseToggle !== prevBrowseToggle.current) {
+      if (!browseOpen) {
+        // Only open the modal when it's closed
+        console.log("[VJAppShell] Opening browse modal");
+        setBrowseOpen(true);
+      }
+      // Always update the ref so we don't respond to stale values
+      prevBrowseToggle.current = browseToggle;
+    }
+  }, [browseToggle, browseOpen, setBrowseOpen]);
 
   return (
     <div className="fixed inset-0 flex flex-col bg-black overflow-hidden no-select">

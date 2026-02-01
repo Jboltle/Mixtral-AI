@@ -34,6 +34,12 @@ export interface MidiState {
   playSnapshot: number;  // Increments when PLAY button triggers AI remix
   nextA: number;
   nextB: number;
+  
+  // Browse controls
+  browseIndex: number;   // Current browse selection index from MIDI knob
+  loadA: number;         // Increments on SHIFT_A to load to Deck A
+  loadB: number;         // Increments on SHIFT_B to load to Deck B
+  browseToggle: number;  // Increments on MODE to enter/exit browse levels
 
   // AI Remix state
   lastRemixUrl: string;
@@ -114,6 +120,11 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   playSnapshot: 0,
   nextA: 0,
   nextB: 0,
+  
+  browseIndex: 0,
+  loadA: 0,
+  loadB: 0,
+  browseToggle: 0,
 
   lastRemixUrl: "",
 
