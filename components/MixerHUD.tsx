@@ -46,20 +46,6 @@ function getStyleForDepth(v: number): string {
   return "DEEP LAYERS";
 }
 
-function getStyleForAtmosphere(v: number): string {
-  if (v < 0.3) return "MINIMALIST";
-  if (v < 0.5) return "CLEAN";
-  if (v < 0.7) return "DETAILED";
-  return "COMPLEX / BUSY";
-}
-
-function getStyleForComposition(v: number): string {
-  if (v < 0.3) return "CENTERED";
-  if (v < 0.5) return "BALANCED";
-  if (v < 0.7) return "RULE OF THIRDS";
-  return "DYNAMIC / ASYMMETRIC";
-}
-
 function getStyleForStyle(v: number): string {
   if (v < 0.25) return "SKETCH";
   if (v < 0.6) return "NORMAL";
@@ -83,8 +69,6 @@ export function MixerHUD() {
   // New scene controls
   const perspective = useMidiStore((s) => s.perspective);
   const depth = useMidiStore((s) => s.depth);
-  const atmosphere = useMidiStore((s) => s.atmosphere);
-  const composition = useMidiStore((s) => s.composition);
 
   // Mixer controls
   const crossfade = useMidiStore((s) => s.crossfade);
@@ -109,8 +93,6 @@ export function MixerHUD() {
   const setTexture = useMidiStore((s) => s.setTexture);
   const setPerspective = useMidiStore((s) => s.setPerspective);
   const setDepth = useMidiStore((s) => s.setDepth);
-  const setAtmosphere = useMidiStore((s) => s.setAtmosphere);
-  const setComposition = useMidiStore((s) => s.setComposition);
   const setCrossfade = useMidiStore((s) => s.setCrossfade);
   const setPositionAX = useMidiStore((s) => s.setPositionAX);
   const setPositionAY = useMidiStore((s) => s.setPositionAY);
@@ -218,24 +200,6 @@ export function MixerHUD() {
           leftLabel="FLAT"
           rightLabel="3D"
           activeStyle={getStyleForDepth(depth)}
-          color="purple"
-        />
-        <StyleSlider
-          label="ATMOSPHERE"
-          value={atmosphere}
-          onChange={setAtmosphere}
-          leftLabel="MINIMAL"
-          rightLabel="COMPLEX"
-          activeStyle={getStyleForAtmosphere(atmosphere)}
-          color="purple"
-        />
-        <StyleSlider
-          label="COMPOSITION"
-          value={composition}
-          onChange={setComposition}
-          leftLabel="CENTERED"
-          rightLabel="DYNAMIC"
-          activeStyle={getStyleForComposition(composition)}
           color="purple"
         />
       </Section>

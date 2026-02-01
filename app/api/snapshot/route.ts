@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
 
     const { 
       imageA, imageB, crossfade, realism, medium, emotion, style, lighting, color, texture, era,
-      perspective, depth, atmosphere, composition
+      perspective, depth
     } = await request.json();
 
     if (!imageA || !imageB) {
@@ -95,13 +95,10 @@ export async function POST(request: NextRequest) {
     // New scene knobs
     const persp = perspective ?? 0.5;  // low=close-up, high=wide
     const dep = depth ?? 0.5;          // low=flat, high=3D
-    const atmo = atmosphere ?? 0.5;    // low=minimal, high=complex
-    const comp = composition ?? 0.5;   // low=centered, high=dynamic
 
     console.log("[Snapshot] Knobs - Realism:", r.toFixed(2), "Medium:", m.toFixed(2), 
                 "Emotion:", e.toFixed(2), "Era:", er.toFixed(2), "Style:", st.toFixed(2), "Crossfade:", cf.toFixed(2));
-    console.log("[Snapshot] Scene Knobs - Perspective:", persp.toFixed(2), "Depth:", dep.toFixed(2),
-                "Atmosphere:", atmo.toFixed(2), "Composition:", comp.toFixed(2));
+    console.log("[Snapshot] Scene Knobs - Perspective:", persp.toFixed(2), "Depth:", dep.toFixed(2));
 
     // Build a combination prompt based on knobs
     // This tells FLUX.2 how to combine the two images
@@ -184,20 +181,6 @@ export async function POST(request: NextRequest) {
       promptParts.push("Use flat, 2D-like composition with minimal depth.");
     } else if (dep > 0.7) {
       promptParts.push("Create deep 3D perspective with volumetric layers, foreground and background separation.");
-    }
-    
-    // Atmosphere spectrum
-    if (atmo < 0.3) {
-      promptParts.push("Keep the composition minimal and clean with negative space.");
-    } else if (atmo > 0.7) {
-      promptParts.push("Make the scene complex and busy with rich environmental details.");
-    }
-    
-    // Composition spectrum
-    if (comp < 0.3) {
-      promptParts.push("Use centered, symmetrical composition.");
-    } else if (comp > 0.7) {
-      promptParts.push("Use dynamic, asymmetric composition with rule of thirds.");
     }
     
     promptParts.push("High quality, masterpiece, professionally composed. Landscape orientation, 16:9 aspect ratio, widescreen cinematic format.");

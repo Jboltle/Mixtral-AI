@@ -42,6 +42,8 @@ export function MidiConnectionManager() {
                 color: data.state.color,
                 texture: data.state.texture,
                 era: data.state.era,
+                perspective: data.state.perspective,
+                depth: data.state.depth,
                 // Mixer controls
                 crossfade: data.state.crossfade,
                 positionAX: data.state.positionAX,
@@ -53,13 +55,9 @@ export function MidiConnectionManager() {
                 scaleB: data.state.scaleB,
                 master: data.state.master,
                 headphone: data.state.headphone,
-                scratch: data.state.scratch,
-                glitch: data.state.glitch,
-                freeze: data.state.freeze,
                 snapshot: data.state.snapshot,
                 playSnapshot: data.state.playSnapshot,
-                nextA: data.state.nextA,
-                nextB: data.state.nextB,
+                randomLoad: data.state.randomLoad,
                 // Browse controls
                 browseIndex: data.state.browseIndex,
                 loadA: data.state.loadA,

@@ -31,15 +31,11 @@ export interface MidiState {
   filterB: number;     // Deck B filter
   master: number;      // Master volume
   headphone: number;   // Headphone mix
-  scratch: number;
-  glitch: number;
 
   // Discrete state
-  freeze: boolean;
   snapshot: number;
   playSnapshot: number;  // Increments when PLAY button triggers AI remix
-  nextA: number;
-  nextB: number;
+  randomLoad: number;    // Increments to trigger random image load
   
   // Browse controls
   browseIndex: number;   // Current browse selection index from MIDI knob
@@ -74,9 +70,8 @@ export interface MidiState {
   setIsLoaded: (deck: "A" | "B", loaded: boolean) => void;
   setProcessing: (processing: boolean) => void;
   setRemixModalOpen: (open: boolean) => void;
-  triggerFreeze: () => void;
-  triggerGlitch: () => void;
   triggerSnapshot: () => void;
+  triggerRandomLoad: () => void;
   setLastRemixUrl: (url: string) => void;
 
   // Mouse control (fallback when no MIDI)
@@ -90,8 +85,6 @@ export interface MidiState {
   setEra: (value: number) => void;
   setPerspective: (value: number) => void;
   setDepth: (value: number) => void;
-  setAtmosphere: (value: number) => void;
-  setComposition: (value: number) => void;
   setCrossfade: (value: number) => void;
   setPositionAX: (value: number) => void;
   setPositionAY: (value: number) => void;
@@ -122,8 +115,6 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   era: 0.5,
   perspective: 0.5,
   depth: 0.5,
-  atmosphere: 0.5,
-  composition: 0.5,
 
   // Mixer controls
   crossfade: 0.5,
@@ -138,14 +129,10 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   filterB: 0.5,
   master: 0.5,
   headphone: 0.5,
-  scratch: 0,
-  glitch: 0,
 
-  freeze: false,
   snapshot: 0,
   playSnapshot: 0,
-  nextA: 0,
-  nextB: 0,
+  randomLoad: 0,
   
   browseIndex: 0,
   loadA: 0,
@@ -171,25 +158,7 @@ export const useMidiStore = create<MidiState>((set, get) => ({
     set({ connected, deviceName }),
 
   updateFromMidi: (data) =>
-    set((state) => {
-      const newState = { ...state, ...data };
-      // Sync MIDI controls to scene parameters
-      // filterA → atmosphere, filterB → composition
-      if (data.filterA !== undefined) {
-        newState.atmosphere = data.filterA;
-      }
-      if (data.filterB !== undefined) {
-        newState.composition = data.filterB;
-      }
-      // master → perspective, scratch → depth
-      if (data.master !== undefined) {
-        newState.perspective = data.master;
-      }
-      if (data.scratch !== undefined) {
-        newState.depth = data.scratch;
-      }
-      return newState;
-    }),
+    set((state) => ({ ...state, ...data })),
 
   setBrowseOpen: (browseOpen) =>
     set({ browseOpen }),
@@ -216,14 +185,11 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   setRemixModalOpen: (remixModalOpen) =>
     set({ remixModalOpen }),
 
-  triggerFreeze: () =>
-    set((state) => ({ freeze: !state.freeze })),
-
-  triggerGlitch: () =>
-    set({ glitch: 1 }),
-
   triggerSnapshot: () =>
     set((state) => ({ snapshot: state.snapshot + 1 })),
+
+  triggerRandomLoad: () =>
+    set((state) => ({ randomLoad: state.randomLoad + 1 })),
 
   setLastRemixUrl: (lastRemixUrl) =>
     set({ lastRemixUrl }),
@@ -239,8 +205,6 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   setEra: (era) => set({ era }),
   setPerspective: (perspective) => set({ perspective }),
   setDepth: (depth) => set({ depth }),
-  setAtmosphere: (atmosphere) => set({ atmosphere }),
-  setComposition: (composition) => set({ composition }),
   setCrossfade: (crossfade) => set({ crossfade }),
   setPositionAX: (positionAX) => set({ positionAX }),
   setPositionAY: (positionAY) => set({ positionAY }),

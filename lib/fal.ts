@@ -34,15 +34,13 @@ export interface PromptParams {
   // New parameters
   perspective: number; // 0=close-up/macro, 1=wide/panoramic
   depth: number;       // 0=flat/2D, 1=deep 3D perspective
-  atmosphere: number;  // 0=minimal/clean, 1=busy/complex
-  composition: number; // 0=centered/symmetrical, 1=dynamic/asymmetric
 }
 
 // Build concise, action-oriented prompt from knob values
 export function buildRemixPrompt(params: PromptParams): string {
   const { 
     realism, medium, emotion, detail, lighting, color, texture, era,
-    perspective = 0.5, depth = 0.5, atmosphere = 0.5, composition = 0.5
+    perspective = 0.5, depth = 0.5
   } = params;
 
   // Convert to percentages
@@ -56,8 +54,6 @@ export function buildRemixPrompt(params: PromptParams): string {
   const pctEra = Math.round(era * 100);
   const pctPerspective = Math.round(perspective * 100);
   const pctDepth = Math.round(depth * 100);
-  const pctAtmosphere = Math.round(atmosphere * 100);
-  const pctComposition = Math.round(composition * 100);
 
   // Build concise prompt - only add modifiers when knobs are pushed to extremes
   const styleParts: string[] = [];
@@ -138,20 +134,6 @@ export function buildRemixPrompt(params: PromptParams): string {
     styleParts.push("flat, 2D illustration, graphic design, minimal depth");
   } else if (pctDepth > 70) {
     styleParts.push("deep perspective, 3D depth, volumetric, layered foreground and background");
-  }
-  
-  // Atmosphere
-  if (pctAtmosphere < 30) {
-    styleParts.push("minimalist, clean, negative space, simple composition");
-  } else if (pctAtmosphere > 70) {
-    styleParts.push("complex, busy, detailed environment, rich background elements");
-  }
-  
-  // Composition
-  if (pctComposition < 30) {
-    styleParts.push("centered, symmetrical, balanced composition, formal");
-  } else if (pctComposition > 70) {
-    styleParts.push("dynamic composition, rule of thirds, asymmetric, diagonal lines");
   }
   
   // Always add quality boosters

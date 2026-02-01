@@ -108,6 +108,7 @@ export function VisualStage() {
     if (processing) {
       setProgress(0);
       let currentProgress = 0;
+      let elapsed = 0;
       
       // Clear any existing interval
       if (progressIntervalRef.current) {
@@ -115,13 +116,15 @@ export function VisualStage() {
       }
       
       progressIntervalRef.current = setInterval(() => {
-        // Fast start, slow finish curve
-        // Reaches ~85% in first 10 seconds, then crawls to 95% over next 20 seconds
-        const remaining = 95 - currentProgress;
-        const increment = remaining * 0.08; // Exponential decay
-        currentProgress = Math.min(95, currentProgress + Math.max(0.5, increment));
+        elapsed += 300;
+        // Slow, steady progress curve that reaches 95% in ~40 seconds
+        // Gives realistic feeling of actual work being done
+        const targetProgress = Math.min(95, (elapsed / 42000) * 95);
+        // Add small random variation for organic feel
+        const variation = (Math.random() - 0.5) * 2;
+        currentProgress = Math.min(95, Math.max(currentProgress, targetProgress + variation));
         setProgress(Math.round(currentProgress));
-      }, 200);
+      }, 300);
     } else {
       // When processing completes
       if (progressIntervalRef.current) {
@@ -281,12 +284,17 @@ export function VisualStage() {
             
             {/* Status messages that change */}
             <p className="text-zinc-500 text-xs">
-              {progress < 20 && "Analyzing images..."}
-              {progress >= 20 && progress < 40 && "Generating composition..."}
-              {progress >= 40 && progress < 60 && "Applying style transfer..."}
-              {progress >= 60 && progress < 80 && "Rendering details..."}
-              {progress >= 80 && progress < 95 && "Finalizing output..."}
-              {progress >= 95 && "Almost there..."}
+              {progress < 10 && "Uploading images to AI..."}
+              {progress >= 10 && progress < 20 && "Analyzing visual elements..."}
+              {progress >= 20 && progress < 30 && "Extracting features..."}
+              {progress >= 30 && progress < 40 && "Building composition..."}
+              {progress >= 40 && progress < 50 && "Applying style parameters..."}
+              {progress >= 50 && progress < 60 && "Blending layers..."}
+              {progress >= 60 && progress < 70 && "Rendering textures..."}
+              {progress >= 70 && progress < 80 && "Enhancing details..."}
+              {progress >= 80 && progress < 90 && "Optimizing output..."}
+              {progress >= 90 && progress < 95 && "Final processing..."}
+              {progress >= 95 && "Waiting for server response..."}
             </p>
           </div>
         </div>

@@ -100,18 +100,18 @@
       "description": "Main crossfader (center is 0.5)"
     },
     "cc_ch15_10": {
-      "name": "SCRATCH",
+      "name": "DEPTH",
       "type": "cc",
       "channel": 15,
       "controller": 10,
-      "description": "Global scratch control"
+      "description": "Depth/3D perspective (Flat ↔ Deep 3D)"
     },
     "cc_ch15_12": {
-      "name": "MASTER",
+      "name": "PERSPECTIVE",
       "type": "cc",
       "channel": 15,
       "controller": 12,
-      "description": "Master volume"
+      "description": "Perspective (Close-up ↔ Wide panoramic)"
     },
     "cc_ch15_32": {
       "name": "HEADPHONE",

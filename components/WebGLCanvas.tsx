@@ -19,11 +19,7 @@ export function WebGLCanvas() {
   const videoBRef = useRef<HTMLVideoElement | null>(null);
   const frameIdRef = useRef<number>(0);
 
-  // Get state from store
-  const realism = useMidiStore((s) => s.realism);
-  const medium = useMidiStore((s) => s.medium);
-  const emotion = useMidiStore((s) => s.emotion);
-  const style = useMidiStore((s) => s.style);
+  // Get state from store - only mixer controls that affect real-time display
   const crossfade = useMidiStore((s) => s.crossfade);
   const positionAX = useMidiStore((s) => s.positionAX);
   const positionAY = useMidiStore((s) => s.positionAY);
@@ -31,9 +27,6 @@ export function WebGLCanvas() {
   const positionBY = useMidiStore((s) => s.positionBY);
   const scaleA = useMidiStore((s) => s.scaleA);
   const scaleB = useMidiStore((s) => s.scaleB);
-  // scratch is now used for composition (prompt only), not shader
-  const glitch = useMidiStore((s) => s.glitch);
-  const freeze = useMidiStore((s) => s.freeze);
   const activeClipA = useMidiStore((s) => s.activeClipA);
   const activeClipB = useMidiStore((s) => s.activeClipB);
   const playSnapshot = useMidiStore((s) => s.playSnapshot);
@@ -130,16 +123,13 @@ export function WebGLCanvas() {
     const textureA = createTestPatternTexture("A");
     const textureB = createTestPatternTexture("B");
 
-    // Shader material
+    // Shader material - only crossfade and position/scale for real-time display
     const material = new THREE.ShaderMaterial({
       vertexShader,
       fragmentShader,
       uniforms: {
         uDeckA: { value: textureA },
         uDeckB: { value: textureB },
-        uStyle: { value: 0.5 },
-        uEmotion: { value: 0.5 },
-        uDetail: { value: 0.5 },
         uCrossfade: { value: 0.5 },
         uPositionAX: { value: 0.5 },
         uPositionAY: { value: 0.5 },
@@ -147,9 +137,6 @@ export function WebGLCanvas() {
         uPositionBY: { value: 0.5 },
         uScaleA: { value: 1.0 },
         uScaleB: { value: 1.0 },
-        uScratch: { value: 0 },
-        uGlitch: { value: 0 },
-        uTime: { value: 0 },
       },
     });
     materialRef.current = material;
@@ -168,12 +155,8 @@ export function WebGLCanvas() {
     window.addEventListener("resize", handleResize);
 
     // Animation loop
-    const startTime = Date.now();
     const animate = () => {
       frameIdRef.current = requestAnimationFrame(animate);
-      
-      const elapsed = (Date.now() - startTime) / 1000;
-      material.uniforms.uTime.value = elapsed;
       
       // Update video textures if they're VideoTextures with data
       const uDeckA = material.uniforms.uDeckA.value;
@@ -202,16 +185,10 @@ export function WebGLCanvas() {
     };
   }, []);
 
-  // Update uniforms when values change
-  // Map store values to shader uniforms for visual preview
+  // Update uniforms when mixer values change (only crossfade and position/scale affect display)
   useEffect(() => {
     if (!materialRef.current) return;
     const u = materialRef.current.uniforms;
-    // Map prompt controls to shader visual effects
-    u.uStyle.value = realism;     // Realism controls shader style (anime ↔ sketch)
-    u.uEmotion.value = emotion;   // Emotion controls shader mood
-    u.uDetail.value = style;      // Style affects shader sharpness for visual feedback
-    // Mixer controls
     u.uCrossfade.value = crossfade;
     u.uPositionAX.value = positionAX;
     u.uPositionAY.value = positionAY;
@@ -219,28 +196,7 @@ export function WebGLCanvas() {
     u.uPositionBY.value = positionBY;
     u.uScaleA.value = scaleA;
     u.uScaleB.value = scaleB;
-    // scratch is now used for composition (prompt only), so disable shader effect
-    u.uScratch.value = 0;
-    u.uGlitch.value = glitch;
-  }, [realism, medium, emotion, style, crossfade, positionAX, positionAY, positionBX, positionBY, scaleA, scaleB, glitch]);
-
-  // Handle freeze
-  useEffect(() => {
-    if (videoARef.current) {
-      if (freeze) {
-        videoARef.current.pause();
-      } else {
-        videoARef.current.play().catch(() => {});
-      }
-    }
-    if (videoBRef.current) {
-      if (freeze) {
-        videoBRef.current.pause();
-      } else {
-        videoBRef.current.play().catch(() => {});
-      }
-    }
-  }, [freeze]);
+  }, [crossfade, positionAX, positionAY, positionBX, positionBY, scaleA, scaleB]);
 
   // Load media when clip changes
   useEffect(() => {
@@ -306,8 +262,6 @@ export function WebGLCanvas() {
             era: store.era,
             perspective: store.perspective,
             depth: store.depth,
-            atmosphere: store.atmosphere,
-            composition: store.composition,
           }),
         });
 

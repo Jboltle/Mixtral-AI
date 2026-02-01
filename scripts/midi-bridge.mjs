@@ -75,6 +75,8 @@ const state = {
   color: 0.5,      // 0=muted, 1=vibrant
   texture: 0.5,    // 0=smooth, 1=gritty
   era: 0.5,        // 0=vintage, 1=futuristic
+  perspective: 0.5, // 0=close-up, 1=wide panoramic
+  depth: 0.5,       // 0=flat 2D, 1=deep 3D
   // Mixer controls
   crossfade: 0.5,
   // Deck A position
@@ -91,13 +93,9 @@ const state = {
   filterB: 0.5,    // Deck B filter
   master: 0.5,     // Master volume
   headphone: 0.5,  // Headphone mix
-  scratch: 0,
-  glitch: 0,
-  freeze: false,
   snapshot: 0,     // Increments on each snapshot
   playSnapshot: 0, // Increments on PLAY button for AI remix
-  nextA: 0,        // Increments on next clip A
-  nextB: 0,        // Increments on next clip B
+  randomLoad: 0,   // Increments to trigger random image load
   // Browse controls
   browseIndex: 0,  // Current browse selection index (increments/decrements with knob)
   loadA: 0,        // Increments on SHIFT_A to load to Deck A
@@ -301,18 +299,17 @@ function attach(name) {
       targets.filterB = v;
       logger.info(`FILTER_B → ${v.toFixed(3)}`);
     }
-    else if (name === "MASTER") {
-      targets.master = v;
-      logger.info(`MASTER → ${v.toFixed(3)}`);
+    else if (name === "PERSPECTIVE") {
+      targets.perspective = v;
+      logger.info(`PERSPECTIVE → ${v.toFixed(3)}`);
     }
     else if (name === "HEADPHONE") {
       targets.headphone = v;
       logger.info(`HEADPHONE → ${v.toFixed(3)}`);
     }
-    else if (name?.includes("SCRATCH")) {
-      // SCRATCH now controls composition (held value, not impulse)
-      targets.scratch = v;
-      logger.info(`SCRATCH → composition ${v.toFixed(3)}`);
+    else if (name === "DEPTH") {
+      targets.depth = v;
+      logger.info(`DEPTH → ${v.toFixed(3)}`);
     }
     else if (name === "BROWSE_KNOB") {
       // Relative encoder: 1 = CW (forward), 127 = CCW (backward)
@@ -335,24 +332,13 @@ function attach(name) {
     // Log every note event
     logger.debug(`NOTE ON: ch${msg.channel} note${msg.note} vel=${msg.velocity} → ${name || "UNMAPPED"}`);
 
-    if (name?.includes("FREEZE")) {
-      state.freeze = !state.freeze;
-      logger.info(`FREEZE toggled → ${state.freeze}`);
-      broadcast();
-    } else if (name?.includes("GLITCH")) {
-      state.glitch = 1;
-      logger.info(`GLITCH triggered`);
-    } else if (name?.includes("SNAPSHOT") || name?.includes("SNAP")) {
+    if (name?.includes("SNAPSHOT") || name?.includes("SNAP")) {
       state.snapshot++;
       logger.info(`SNAPSHOT triggered (count: ${state.snapshot})`);
       broadcast();
-    } else if (name?.includes("NEXT") && name?.includes("A")) {
-      state.nextA++;
-      logger.info(`NEXT_A triggered (count: ${state.nextA})`);
-      broadcast();
-    } else if (name?.includes("NEXT") && name?.includes("B")) {
-      state.nextB++;
-      logger.info(`NEXT_B triggered (count: ${state.nextB})`);
+    } else if (name?.includes("RANDOM")) {
+      state.randomLoad++;
+      logger.info(`RANDOM triggered (count: ${state.randomLoad})`);
       broadcast();
     } else if (name?.includes("PLAY")) {
       state.playSnapshot++;
@@ -463,11 +449,8 @@ setInterval(() => {
   state.filterB = lerp(state.filterB, targets.filterB, SMOOTH);
   state.master = lerp(state.master, targets.master, SMOOTH);
   state.headphone = lerp(state.headphone, targets.headphone, SMOOTH);
-
-  // Smooth scratch (now a held value for composition)
-  state.scratch = lerp(state.scratch, targets.scratch, SMOOTH);
-  // Decay glitch impulse only
-  state.glitch = lerp(state.glitch, 0, 0.25);
+  state.perspective = lerp(state.perspective, targets.perspective, SMOOTH);
+  state.depth = lerp(state.depth, targets.depth, SMOOTH);
 
   broadcast();
   

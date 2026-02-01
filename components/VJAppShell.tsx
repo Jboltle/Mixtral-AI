@@ -14,7 +14,7 @@ export function VJAppShell() {
   const setBrowseOpen = useMidiStore((s) => s.setBrowseOpen);
   const remixModalOpen = useMidiStore((s) => s.remixModalOpen);
   const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
-  const triggerFreeze = useMidiStore((s) => s.triggerFreeze);
+  const triggerRandomLoad = useMidiStore((s) => s.triggerRandomLoad);
   const setTargetDeck = useMidiStore((s) => s.setTargetDeck);
   const browseToggle = useMidiStore((s) => s.browseToggle);
   const isLoadedA = useMidiStore((s) => s.isLoadedA);
@@ -54,7 +54,7 @@ export function VJAppShell() {
           break;
         case " ":
           e.preventDefault();
-          triggerFreeze();
+          triggerRandomLoad();
           break;
         case "a":
           if (browseOpen) {
@@ -68,7 +68,7 @@ export function VJAppShell() {
           break;
       }
     },
-    [browseOpen, setBrowseOpen, remixModalOpen, setRemixModalOpen, triggerFreeze, setTargetDeck, bothDecksLoaded]
+    [browseOpen, setBrowseOpen, remixModalOpen, setRemixModalOpen, triggerRandomLoad, setTargetDeck, bothDecksLoaded]
   );
 
   useEffect(() => {
