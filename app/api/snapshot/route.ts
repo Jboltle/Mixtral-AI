@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { 
-      imageA, imageB, crossfade, realism, medium, emotion, detail, lighting, color, texture, era,
+      imageA, imageB, crossfade, realism, medium, emotion, style, lighting, color, texture, era,
       perspective, depth, atmosphere, composition
     } = await request.json();
 
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
     const m = medium ?? 0.5;     // low=digital, high=traditional
     const e = emotion ?? 0.5;    // low=calm, high=intense
     const er = era ?? 0.5;       // low=retro, high=futuristic
+    const st = style ?? 0.5;     // low=sketch, mid=drawing/cartoon, high=anime
     // New scene knobs
     const persp = perspective ?? 0.5;  // low=close-up, high=wide
     const dep = depth ?? 0.5;          // low=flat, high=3D
@@ -58,7 +59,7 @@ export async function POST(request: NextRequest) {
     const comp = composition ?? 0.5;   // low=centered, high=dynamic
 
     console.log("[Snapshot] Knobs - Realism:", r.toFixed(2), "Medium:", m.toFixed(2), 
-                "Emotion:", e.toFixed(2), "Era:", er.toFixed(2), "Crossfade:", cf.toFixed(2));
+                "Emotion:", e.toFixed(2), "Era:", er.toFixed(2), "Style:", st.toFixed(2), "Crossfade:", cf.toFixed(2));
     console.log("[Snapshot] Scene Knobs - Perspective:", persp.toFixed(2), "Depth:", dep.toFixed(2),
                 "Atmosphere:", atmo.toFixed(2), "Composition:", comp.toFixed(2));
 
@@ -96,6 +97,17 @@ export async function POST(request: NextRequest) {
       promptParts.push("Render with painterly brushstrokes and artistic texture.");
     } else {
       promptParts.push("Render as an oil painting with visible brushwork and impasto texture.");
+    }
+    
+    // Style spectrum (sketch → drawing → cartoon → anime)
+    if (st < 0.25) {
+      promptParts.push("Render in rough pencil sketch style with visible hatching, loose lines, and unfinished edges.");
+    } else if (st < 0.5) {
+      promptParts.push("Render as a detailed line drawing with clean outlines and subtle shading.");
+    } else if (st < 0.75) {
+      promptParts.push("Render in vibrant cartoon style with bold outlines, flat colors, and exaggerated features.");
+    } else {
+      promptParts.push("Render in Japanese anime style with large expressive eyes, dynamic poses, cel shading, and vivid colors.");
     }
     
     // Emotion spectrum

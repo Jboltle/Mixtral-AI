@@ -23,7 +23,7 @@ export function WebGLCanvas() {
   const realism = useMidiStore((s) => s.realism);
   const medium = useMidiStore((s) => s.medium);
   const emotion = useMidiStore((s) => s.emotion);
-  const detail = useMidiStore((s) => s.detail);
+  const style = useMidiStore((s) => s.style);
   const crossfade = useMidiStore((s) => s.crossfade);
   const positionAX = useMidiStore((s) => s.positionAX);
   const positionAY = useMidiStore((s) => s.positionAY);
@@ -31,7 +31,7 @@ export function WebGLCanvas() {
   const positionBY = useMidiStore((s) => s.positionBY);
   const scaleA = useMidiStore((s) => s.scaleA);
   const scaleB = useMidiStore((s) => s.scaleB);
-  const scratch = useMidiStore((s) => s.scratch);
+  // scratch is now used for composition (prompt only), not shader
   const glitch = useMidiStore((s) => s.glitch);
   const freeze = useMidiStore((s) => s.freeze);
   const activeClipA = useMidiStore((s) => s.activeClipA);
@@ -210,7 +210,7 @@ export function WebGLCanvas() {
     // Map prompt controls to shader visual effects
     u.uStyle.value = realism;     // Realism controls shader style (anime ↔ sketch)
     u.uEmotion.value = emotion;   // Emotion controls shader mood
-    u.uDetail.value = detail;     // Detail controls shader sharpness
+    u.uDetail.value = style;      // Style affects shader sharpness for visual feedback
     // Mixer controls
     u.uCrossfade.value = crossfade;
     u.uPositionAX.value = positionAX;
@@ -219,9 +219,10 @@ export function WebGLCanvas() {
     u.uPositionBY.value = positionBY;
     u.uScaleA.value = scaleA;
     u.uScaleB.value = scaleB;
-    u.uScratch.value = scratch;
+    // scratch is now used for composition (prompt only), so disable shader effect
+    u.uScratch.value = 0;
     u.uGlitch.value = glitch;
-  }, [realism, medium, emotion, detail, crossfade, positionAX, positionAY, positionBX, positionBY, scaleA, scaleB, scratch, glitch]);
+  }, [realism, medium, emotion, style, crossfade, positionAX, positionAY, positionBX, positionBY, scaleA, scaleB, glitch]);
 
   // Handle freeze
   useEffect(() => {
@@ -298,7 +299,7 @@ export function WebGLCanvas() {
             realism: store.realism,
             medium: store.medium,
             emotion: store.emotion,
-            detail: store.detail,
+            style: store.style,
             lighting: store.lighting,
             color: store.color,
             texture: store.texture,

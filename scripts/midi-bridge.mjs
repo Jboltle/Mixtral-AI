@@ -70,7 +70,7 @@ const state = {
   realism: 0.5,    // 0=photorealistic, 1=abstract
   medium: 0.5,     // 0=photography, 1=painting
   emotion: 0.5,    // 0=calm, 1=chaotic
-  detail: 0.5,     // 0=soft, 1=sharp
+  style: 0.5,      // 0=sketch, 0.33=drawing, 0.66=cartoon, 1=anime
   lighting: 0.5,   // 0=dark/moody, 1=bright/sunny
   color: 0.5,      // 0=muted, 1=vibrant
   texture: 0.5,    // 0=smooth, 1=gritty
@@ -238,7 +238,7 @@ function attach(name) {
       logger.info(`EMOTION → ${v.toFixed(3)}`);
     }
     else if (name === "DETAIL") {
-      targets.detail = v;
+      targets.style = v;
       logger.info(`DETAIL → ${v.toFixed(3)}`);
     }
     else if (name?.includes("CROSS") || name?.includes("FADE")) {
@@ -310,10 +310,9 @@ function attach(name) {
       logger.info(`HEADPHONE → ${v.toFixed(3)}`);
     }
     else if (name?.includes("SCRATCH")) {
-      // Global scratch control adds impulse
-      const impulse = Math.abs(v - 0.5) * 2;
-      targets.scratch = clamp01(targets.scratch + impulse * 0.3);
-      logger.info(`SCRATCH impulse → ${targets.scratch.toFixed(3)}`);
+      // SCRATCH now controls composition (held value, not impulse)
+      targets.scratch = v;
+      logger.info(`SCRATCH → composition ${v.toFixed(3)}`);
     }
     else if (name === "BROWSE_KNOB") {
       // Relative encoder: 1 = CW (forward), 127 = CCW (backward)
@@ -446,7 +445,7 @@ setInterval(() => {
   state.realism = lerp(state.realism, targets.realism, SMOOTH);
   state.medium = lerp(state.medium, targets.medium, SMOOTH);
   state.emotion = lerp(state.emotion, targets.emotion, SMOOTH);
-  state.detail = lerp(state.detail, targets.detail, SMOOTH);
+  state.style = lerp(state.style, targets.style, SMOOTH);
   state.lighting = lerp(state.lighting, targets.lighting, SMOOTH);
   state.color = lerp(state.color, targets.color, SMOOTH);
   state.texture = lerp(state.texture, targets.texture, SMOOTH);
@@ -465,8 +464,9 @@ setInterval(() => {
   state.master = lerp(state.master, targets.master, SMOOTH);
   state.headphone = lerp(state.headphone, targets.headphone, SMOOTH);
 
-  // Decay impulses
-  state.scratch = lerp(state.scratch, 0, 0.15);
+  // Smooth scratch (now a held value for composition)
+  state.scratch = lerp(state.scratch, targets.scratch, SMOOTH);
+  // Decay glitch impulse only
   state.glitch = lerp(state.glitch, 0, 0.25);
 
   broadcast();
@@ -474,7 +474,7 @@ setInterval(() => {
   // Log state periodically (every 5 seconds)
   frameCount++;
   if (frameCount % 300 === 0) {
-    logger.debug(`State: realism=${state.realism.toFixed(2)} medium=${state.medium.toFixed(2)} emotion=${state.emotion.toFixed(2)} detail=${state.detail.toFixed(2)} lighting=${state.lighting.toFixed(2)} color=${state.color.toFixed(2)} texture=${state.texture.toFixed(2)} era=${state.era.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
+    logger.debug(`State: realism=${state.realism.toFixed(2)} medium=${state.medium.toFixed(2)} emotion=${state.emotion.toFixed(2)} style=${state.style.toFixed(2)} lighting=${state.lighting.toFixed(2)} color=${state.color.toFixed(2)} texture=${state.texture.toFixed(2)} era=${state.era.toFixed(2)} xfade=${state.crossfade.toFixed(2)} connected=${state.connected}`);
   }
 }, 16); // ~60fps
 

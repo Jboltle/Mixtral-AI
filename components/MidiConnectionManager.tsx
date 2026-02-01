@@ -37,7 +37,7 @@ export function MidiConnectionManager() {
                 realism: data.state.realism,
                 medium: data.state.medium,
                 emotion: data.state.emotion,
-                detail: data.state.detail,
+                style: data.state.style,
                 lighting: data.state.lighting,
                 color: data.state.color,
                 texture: data.state.texture,

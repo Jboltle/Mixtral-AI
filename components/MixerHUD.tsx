@@ -60,6 +60,13 @@ function getStyleForComposition(v: number): string {
   return "DYNAMIC / ASYMMETRIC";
 }
 
+function getStyleForStyle(v: number): string {
+  if (v < 0.25) return "SKETCH";
+  if (v < 0.5) return "DRAWING";
+  if (v < 0.75) return "CARTOON";
+  return "ANIME";
+}
+
 export function MixerHUD() {
   // AI Style knobs (these affect the style transfer)
   const realism = useMidiStore((s) => s.realism);
@@ -69,7 +76,7 @@ export function MixerHUD() {
 
   // Other controls (not used for style but available)
   const lighting = useMidiStore((s) => s.lighting);
-  const detail = useMidiStore((s) => s.detail);
+  const style = useMidiStore((s) => s.style);
   const color = useMidiStore((s) => s.color);
   const texture = useMidiStore((s) => s.texture);
   
@@ -97,7 +104,7 @@ export function MixerHUD() {
   const setEmotion = useMidiStore((s) => s.setEmotion);
   const setEra = useMidiStore((s) => s.setEra);
   const setLighting = useMidiStore((s) => s.setLighting);
-  const setDetail = useMidiStore((s) => s.setDetail);
+  const setStyle = useMidiStore((s) => s.setStyle);
   const setColor = useMidiStore((s) => s.setColor);
   const setTexture = useMidiStore((s) => s.setTexture);
   const setPerspective = useMidiStore((s) => s.setPerspective);
@@ -144,12 +151,13 @@ export function MixerHUD() {
           activeStyle={getStyleForMedium(medium)}
           color="cyan"
         />
-        <Slider
-          label="DETAIL"
-          value={detail}
-          onChange={setDetail}
-          leftLabel="SOFT"
-          rightLabel="SHARP"
+        <StyleSlider
+          label="STYLE"
+          value={style}
+          onChange={setStyle}
+          leftLabel="SKETCH"
+          rightLabel="ANIME"
+          activeStyle={getStyleForStyle(style)}
           color="cyan"
         />
       </Section>
@@ -297,20 +305,20 @@ export function MixerHUD() {
           color="purple"
         />
         <Slider
-          label="FILTER A"
+          label="FILTER A → PERSPECTIVE"
           value={filterA}
-          onChange={setFilterA}
-          leftLabel="LO"
-          rightLabel="HI"
-          color="white"
+          onChange={(v) => { setFilterA(v); setPerspective(v); }}
+          leftLabel="CLOSE"
+          rightLabel="WIDE"
+          color="purple"
         />
         <Slider
-          label="FILTER B"
+          label="FILTER B → DEPTH"
           value={filterB}
-          onChange={setFilterB}
-          leftLabel="LO"
-          rightLabel="HI"
-          color="white"
+          onChange={(v) => { setFilterB(v); setDepth(v); }}
+          leftLabel="FLAT"
+          rightLabel="3D"
+          color="purple"
         />
       </Section>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useMidiStore } from "./midiStore";
+import { WipeCompare } from "./WipeCompare";
 
 // Direct import instead of dynamic - simpler debugging
 import { WebGLCanvas } from "./WebGLCanvas";
@@ -10,6 +11,10 @@ export function VisualStage() {
   const [started, setStarted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [canvasSnapshot, setCanvasSnapshot] = useState<string | null>(null);
+  const [showComparison, setShowComparison] = useState(false);
+  const [showActionBar, setShowActionBar] = useState(false);
+  const prevRemixUrl = useRef<string | null>(null);
 
   const remixModalOpen = useMidiStore((s) => s.remixModalOpen);
   const lastRemixUrl = useMidiStore((s) => s.lastRemixUrl);
@@ -21,10 +26,13 @@ export function VisualStage() {
   const setBrowseOpen = useMidiStore((s) => s.setBrowseOpen);
   
   const bothDecksLoaded = isLoadedA && isLoadedB;
+  const hasRemix = !!lastRemixUrl && !!canvasSnapshot;
 
   const handleLoadToDeck = (deck: "A" | "B") => {
     if (lastRemixUrl) {
       setActiveClip(deck, lastRemixUrl);
+      setShowComparison(false);
+      setShowActionBar(false);
       setRemixModalOpen(false);
     }
   };
@@ -47,9 +55,18 @@ export function VisualStage() {
     }
   };
 
-  const handleClose = () => {
+  const handleCloseComparison = useCallback(() => {
+    setShowComparison(false);
+    setShowActionBar(false);
     setRemixModalOpen(false);
-  };
+  }, [setRemixModalOpen]);
+
+  const handleToggleComparison = useCallback(() => {
+    if (hasRemix) {
+      setShowComparison((prev) => !prev);
+      setShowActionBar((prev) => !prev);
+    }
+  }, [hasRemix]);
 
   // Mark as mounted on client
   useEffect(() => {
@@ -69,6 +86,37 @@ export function VisualStage() {
       setError("Failed to initialize WebGL");
     }
   }, [mounted]);
+
+  // Capture canvas when a new remix is generated
+  useEffect(() => {
+    if (lastRemixUrl && lastRemixUrl !== prevRemixUrl.current) {
+      const canvas = document.querySelector("canvas");
+      if (canvas) {
+        const snapshot = canvas.toDataURL("image/png");
+        setCanvasSnapshot(snapshot);
+        setShowComparison(true);
+        setShowActionBar(true);
+      }
+      prevRemixUrl.current = lastRemixUrl;
+    }
+  }, [lastRemixUrl]);
+
+  // Keyboard shortcut: C to toggle comparison, Escape to close
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "c" || e.key === "C") {
+        if (hasRemix && !e.metaKey && !e.ctrlKey) {
+          handleToggleComparison();
+        }
+      } else if (e.key === "Escape") {
+        if (showComparison) {
+          handleCloseComparison();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [hasRemix, showComparison, handleToggleComparison, handleCloseComparison]);
 
   // Show loading state before hydration
   if (!mounted) {
@@ -115,6 +163,70 @@ export function VisualStage() {
       </div>
       <WebGLCanvas />
 
+      {/* Wipe comparison overlay - lives on the stage */}
+      {showComparison && canvasSnapshot && lastRemixUrl && (
+        <div className="absolute inset-0 z-30">
+          <WipeCompare
+            beforeUrl={canvasSnapshot}
+            afterUrl={lastRemixUrl}
+          />
+        </div>
+      )}
+
+      {/* Floating action bar for comparison */}
+      <div
+        className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-black/80 backdrop-blur-sm px-4 py-3 rounded-lg border border-white/10 transition-all duration-300 ${
+          showActionBar ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4 pointer-events-none"
+        }`}
+      >
+        <button
+          onClick={() => handleLoadToDeck("A")}
+          className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          Load to A
+        </button>
+        <button
+          onClick={() => handleLoadToDeck("B")}
+          className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          Load to B
+        </button>
+        <button
+          onClick={handleDownload}
+          className="px-4 py-2 bg-zinc-700 hover:bg-zinc-600 text-white text-sm font-medium rounded-lg transition-colors"
+        >
+          Download
+        </button>
+        <button
+          onClick={handleCloseComparison}
+          className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium rounded-lg transition-colors"
+        >
+          Close
+        </button>
+        <span className="text-xs text-white/40 ml-2">[Esc]</span>
+      </div>
+
+      {/* Toggle comparison button - shows when comparison is hidden but remix exists */}
+      {hasRemix && !showComparison && (
+        <button
+          onClick={handleToggleComparison}
+          className="absolute bottom-4 right-4 z-40 px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2"
+        >
+          <span>Show Comparison</span>
+          <span className="text-xs text-white/60">[C]</span>
+        </button>
+      )}
+
+      {/* Processing overlay */}
+      {processing && (
+        <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4">
+            <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
+            <p className="text-zinc-400 text-lg">Processing AI Remix...</p>
+          </div>
+        </div>
+      )}
+
       {/* Gate overlay - requires both decks to be loaded */}
       {!bothDecksLoaded && (
         <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center z-40">
@@ -159,65 +271,6 @@ export function VisualStage() {
           </div>
         </div>
       )}
-
-      {/* Result image overlay with CSS morph transition */}
-      <div
-        className={`absolute inset-0 flex items-center justify-center bg-black/90 transition-all duration-500 ease-out ${
-          remixModalOpen
-            ? "opacity-100 scale-100"
-            : "opacity-0 scale-95 pointer-events-none"
-        }`}
-      >
-        {processing ? (
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-zinc-400 text-lg">Processing AI Remix...</p>
-          </div>
-        ) : lastRemixUrl ? (
-          <div className="relative w-full h-full flex flex-col items-center justify-center p-6">
-            {/* Result image with scale-in animation */}
-            <div className={`relative max-w-full max-h-[calc(100%-80px)] transition-transform duration-500 ease-out ${
-              remixModalOpen ? "scale-100" : "scale-90"
-            }`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={lastRemixUrl}
-                alt="AI Remixed Image"
-                className="max-w-full max-h-full object-contain rounded-lg shadow-2xl"
-              />
-            </div>
-
-            {/* Floating action bar */}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-3 bg-black/80 backdrop-blur-sm px-4 py-3 rounded-lg border border-white/10">
-              <button
-                onClick={() => handleLoadToDeck("A")}
-                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium rounded-lg transition-colors"
-              >
-                Load to A
-              </button>
-              <button
-                onClick={() => handleLoadToDeck("B")}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium rounded-lg transition-colors"
-              >
-                Load to B
-              </button>
-              <button
-                onClick={handleDownload}
-                className="px-4 py-2 bg-zinc-700 hover:bg-zinc-600 text-white text-sm font-medium rounded-lg transition-colors"
-              >
-                Download
-              </button>
-              <button
-                onClick={handleClose}
-                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-sm font-medium rounded-lg transition-colors"
-              >
-                Close
-              </button>
-              <span className="text-xs text-white/40 ml-2">[Esc]</span>
-            </div>
-          </div>
-        ) : null}
-      </div>
     </div>
   );
 }

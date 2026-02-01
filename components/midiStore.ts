@@ -9,7 +9,7 @@ export interface MidiState {
   realism: number;     // 0=photorealistic, 1=abstract
   medium: number;      // 0=photography, 1=painting
   emotion: number;     // 0=calm, 1=chaotic
-  detail: number;      // 0=soft, 1=sharp
+  style: number;       // 0=sketch, 0.33=drawing, 0.66=cartoon, 1=anime
   lighting: number;    // 0=dark/moody, 1=bright/sunny
   color: number;       // 0=muted, 1=vibrant
   texture: number;     // 0=smooth, 1=gritty
@@ -85,7 +85,7 @@ export interface MidiState {
   setRealism: (value: number) => void;
   setMedium: (value: number) => void;
   setEmotion: (value: number) => void;
-  setDetail: (value: number) => void;
+  setStyle: (value: number) => void;
   setLighting: (value: number) => void;
   setColor: (value: number) => void;
   setTexture: (value: number) => void;
@@ -117,7 +117,7 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   realism: 0.5,
   medium: 0.5,
   emotion: 0.5,
-  detail: 0.5,
+  style: 0.5,
   lighting: 0.5,
   color: 0.5,
   texture: 0.5,
@@ -173,7 +173,25 @@ export const useMidiStore = create<MidiState>((set, get) => ({
     set({ connected, deviceName }),
 
   updateFromMidi: (data) =>
-    set((state) => ({ ...state, ...data })),
+    set((state) => {
+      const newState = { ...state, ...data };
+      // Sync MIDI controls to scene parameters
+      // filterA → perspective, filterB → depth
+      if (data.filterA !== undefined) {
+        newState.perspective = data.filterA;
+      }
+      if (data.filterB !== undefined) {
+        newState.depth = data.filterB;
+      }
+      // master → atmosphere, scratch → composition
+      if (data.master !== undefined) {
+        newState.atmosphere = data.master;
+      }
+      if (data.scratch !== undefined) {
+        newState.composition = data.scratch;
+      }
+      return newState;
+    }),
 
   setBrowseOpen: (browseOpen) =>
     set({ browseOpen }),
@@ -216,7 +234,7 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   setRealism: (realism) => set({ realism }),
   setMedium: (medium) => set({ medium }),
   setEmotion: (emotion) => set({ emotion }),
-  setDetail: (detail) => set({ detail }),
+  setStyle: (style) => set({ style }),
   setLighting: (lighting) => set({ lighting }),
   setColor: (color) => set({ color }),
   setTexture: (texture) => set({ texture }),
