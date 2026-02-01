@@ -77,8 +77,14 @@ const state = {
   era: 0.5,        // 0=vintage, 1=futuristic
   // Mixer controls
   crossfade: 0.5,
-  positionX: 0.5,  // Image pan X (0=left, 0.5=center, 1=right)
-  positionY: 0.5,  // Image pan Y (0=top, 0.5=center, 1=bottom)
+  // Deck A position
+  positionAX: 0.5,  // Deck A pan X (0=left, 0.5=center, 1=right)
+  positionAY: 0.5,  // Deck A pan Y (0=top, 0.5=center, 1=bottom)
+  // Deck B position
+  positionBX: 0.5,  // Deck B pan X
+  positionBY: 0.5,  // Deck B pan Y
+  // Which deck jog wheels control ("A" or "B")
+  positionDeck: "A",
   scaleA: 1.0,     // Deck A zoom (0.5=50%, 1.0=100%, 2.0=200%)
   scaleB: 1.0,     // Deck B zoom
   filterA: 0.5,    // Deck A filter
@@ -240,16 +246,26 @@ function attach(name) {
       logger.info(`CROSSFADE → ${v.toFixed(3)}`);
     }
     else if (name === "JOG_A") {
-      // Jog wheel A = Position X (relative mode: val<64 = CW, val>=64 = CCW)
+      // Jog wheel A = Position X for selected deck (relative mode: val<64 = CW, val>=64 = CCW)
       const delta = msg.value < 64 ? msg.value : msg.value - 128;
-      targets.positionX = clamp01(targets.positionX + delta * 0.008);
-      logger.info(`POSITION_X → ${targets.positionX.toFixed(3)} (delta: ${delta})`);
+      if (state.positionDeck === "A") {
+        targets.positionAX = clamp01(targets.positionAX + delta * 0.008);
+        logger.info(`DECK_A POSITION_X → ${targets.positionAX.toFixed(3)} (delta: ${delta})`);
+      } else {
+        targets.positionBX = clamp01(targets.positionBX + delta * 0.008);
+        logger.info(`DECK_B POSITION_X → ${targets.positionBX.toFixed(3)} (delta: ${delta})`);
+      }
     }
     else if (name === "JOG_B") {
-      // Jog wheel B = Position Y (relative mode)
+      // Jog wheel B = Position Y for selected deck (relative mode)
       const delta = msg.value < 64 ? msg.value : msg.value - 128;
-      targets.positionY = clamp01(targets.positionY + delta * 0.008);
-      logger.info(`POSITION_Y → ${targets.positionY.toFixed(3)} (delta: ${delta})`);
+      if (state.positionDeck === "A") {
+        targets.positionAY = clamp01(targets.positionAY + delta * 0.008);
+        logger.info(`DECK_A POSITION_Y → ${targets.positionAY.toFixed(3)} (delta: ${delta})`);
+      } else {
+        targets.positionBY = clamp01(targets.positionBY + delta * 0.008);
+        logger.info(`DECK_B POSITION_Y → ${targets.positionBY.toFixed(3)} (delta: ${delta})`);
+      }
     }
     else if (name === "SCALE_A") {
       // Volume A = Scale for Deck A (0.5x to 2.0x range)
@@ -344,12 +360,12 @@ function attach(name) {
       logger.info(`PLAY pressed - triggering AI remix (count: ${state.playSnapshot})`);
       broadcast();
     } else if (name === "LOAD_A") {
-      state.loadA++;
-      logger.info(`LOAD_A pressed (count: ${state.loadA})`);
+      state.positionDeck = "A";
+      logger.info(`LOAD_A pressed - jog wheels now control DECK A position`);
       broadcast();
     } else if (name === "LOAD_B") {
-      state.loadB++;
-      logger.info(`LOAD_B pressed (count: ${state.loadB})`);
+      state.positionDeck = "B";
+      logger.info(`LOAD_B pressed - jog wheels now control DECK B position`);
       broadcast();
     } else if (name === "BROWSE_PUSH" || name === "MODE") {
       state.browseToggle++;
@@ -438,8 +454,10 @@ setInterval(() => {
   
   // Smooth continuous values - mixer controls
   state.crossfade = lerp(state.crossfade, targets.crossfade, SMOOTH);
-  state.positionX = lerp(state.positionX, targets.positionX, SMOOTH);
-  state.positionY = lerp(state.positionY, targets.positionY, SMOOTH);
+  state.positionAX = lerp(state.positionAX, targets.positionAX, SMOOTH);
+  state.positionAY = lerp(state.positionAY, targets.positionAY, SMOOTH);
+  state.positionBX = lerp(state.positionBX, targets.positionBX, SMOOTH);
+  state.positionBY = lerp(state.positionBY, targets.positionBY, SMOOTH);
   state.scaleA = lerp(state.scaleA, targets.scaleA, SMOOTH);
   state.scaleB = lerp(state.scaleB, targets.scaleB, SMOOTH);
   state.filterA = lerp(state.filterA, targets.filterA, SMOOTH);

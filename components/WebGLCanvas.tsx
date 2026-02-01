@@ -25,8 +25,10 @@ export function WebGLCanvas() {
   const emotion = useMidiStore((s) => s.emotion);
   const detail = useMidiStore((s) => s.detail);
   const crossfade = useMidiStore((s) => s.crossfade);
-  const positionX = useMidiStore((s) => s.positionX);
-  const positionY = useMidiStore((s) => s.positionY);
+  const positionAX = useMidiStore((s) => s.positionAX);
+  const positionAY = useMidiStore((s) => s.positionAY);
+  const positionBX = useMidiStore((s) => s.positionBX);
+  const positionBY = useMidiStore((s) => s.positionBY);
   const scaleA = useMidiStore((s) => s.scaleA);
   const scaleB = useMidiStore((s) => s.scaleB);
   const scratch = useMidiStore((s) => s.scratch);
@@ -138,8 +140,10 @@ export function WebGLCanvas() {
         uEmotion: { value: 0.5 },
         uDetail: { value: 0.5 },
         uCrossfade: { value: 0.5 },
-        uPositionX: { value: 0.5 },
-        uPositionY: { value: 0.5 },
+        uPositionAX: { value: 0.5 },
+        uPositionAY: { value: 0.5 },
+        uPositionBX: { value: 0.5 },
+        uPositionBY: { value: 0.5 },
         uScaleA: { value: 1.0 },
         uScaleB: { value: 1.0 },
         uScratch: { value: 0 },
@@ -208,13 +212,15 @@ export function WebGLCanvas() {
     u.uDetail.value = detail;     // Detail controls shader sharpness
     // Mixer controls
     u.uCrossfade.value = crossfade;
-    u.uPositionX.value = positionX;
-    u.uPositionY.value = positionY;
+    u.uPositionAX.value = positionAX;
+    u.uPositionAY.value = positionAY;
+    u.uPositionBX.value = positionBX;
+    u.uPositionBY.value = positionBY;
     u.uScaleA.value = scaleA;
     u.uScaleB.value = scaleB;
     u.uScratch.value = scratch;
     u.uGlitch.value = glitch;
-  }, [realism, medium, emotion, detail, crossfade, positionX, positionY, scaleA, scaleB, scratch, glitch]);
+  }, [realism, medium, emotion, detail, crossfade, positionAX, positionAY, positionBX, positionBY, scaleA, scaleB, scratch, glitch]);
 
   // Handle freeze
   useEffect(() => {

@@ -35,8 +35,10 @@ uniform float uStyle;      // 0=anime, 0.25=abstract, 0.5=original, 0.75=painter
 uniform float uEmotion;    // 0=calm, 1=chaos
 uniform float uDetail;     // 0=soft, 1=sharp
 uniform float uCrossfade;  // 0=Deck A, 1=Deck B
-uniform float uPositionX;  // 0=left, 0.5=center, 1=right (jog wheel A)
-uniform float uPositionY;  // 0=top, 0.5=center, 1=bottom (jog wheel B)
+uniform float uPositionAX; // Deck A pan X: 0=left, 0.5=center, 1=right
+uniform float uPositionAY; // Deck A pan Y: 0=top, 0.5=center, 1=bottom
+uniform float uPositionBX; // Deck B pan X
+uniform float uPositionBY; // Deck B pan Y
 uniform float uScaleA;     // 0.5-2.0 zoom for Deck A (volume fader A)
 uniform float uScaleB;     // 0.5-2.0 zoom for Deck B (volume fader B)
 uniform float uScratch;    // 0-1 impulse
@@ -280,10 +282,11 @@ void main() {
   // Apply scratch distortion to base UV
   baseUv = applyScratch(baseUv, uScratch);
   
-  // Transform UV for each deck with position and scale
-  vec2 position = vec2(uPositionX, uPositionY);
-  vec2 uvA = transformUV(baseUv, position, uScaleA);
-  vec2 uvB = transformUV(baseUv, position, uScaleB);
+  // Transform UV for each deck with individual position and scale
+  vec2 positionA = vec2(uPositionAX, uPositionAY);
+  vec2 positionB = vec2(uPositionBX, uPositionBY);
+  vec2 uvA = transformUV(baseUv, positionA, uScaleA);
+  vec2 uvB = transformUV(baseUv, positionB, uScaleB);
   
   // Check bounds and render black outside the image
   bool inBoundsA = isInBounds(uvA);

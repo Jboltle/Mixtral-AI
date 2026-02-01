@@ -47,8 +47,11 @@ export function MixerHUD() {
 
   // Mixer controls
   const crossfade = useMidiStore((s) => s.crossfade);
-  const positionX = useMidiStore((s) => s.positionX);
-  const positionY = useMidiStore((s) => s.positionY);
+  const positionAX = useMidiStore((s) => s.positionAX);
+  const positionAY = useMidiStore((s) => s.positionAY);
+  const positionBX = useMidiStore((s) => s.positionBX);
+  const positionBY = useMidiStore((s) => s.positionBY);
+  const positionDeck = useMidiStore((s) => s.positionDeck);
   const scaleA = useMidiStore((s) => s.scaleA);
   const scaleB = useMidiStore((s) => s.scaleB);
   const filterA = useMidiStore((s) => s.filterA);
@@ -64,8 +67,10 @@ export function MixerHUD() {
   const setColor = useMidiStore((s) => s.setColor);
   const setTexture = useMidiStore((s) => s.setTexture);
   const setCrossfade = useMidiStore((s) => s.setCrossfade);
-  const setPositionX = useMidiStore((s) => s.setPositionX);
-  const setPositionY = useMidiStore((s) => s.setPositionY);
+  const setPositionAX = useMidiStore((s) => s.setPositionAX);
+  const setPositionAY = useMidiStore((s) => s.setPositionAY);
+  const setPositionBX = useMidiStore((s) => s.setPositionBX);
+  const setPositionBY = useMidiStore((s) => s.setPositionBY);
   const setScaleA = useMidiStore((s) => s.setScaleA);
   const setScaleB = useMidiStore((s) => s.setScaleB);
   const setFilterA = useMidiStore((s) => s.setFilterA);
@@ -159,22 +164,44 @@ export function MixerHUD() {
           rightLabel="B"
           color="white"
         />
-        <Slider
-          label="PAN X"
-          value={positionX}
-          onChange={setPositionX}
-          leftLabel="LEFT"
-          rightLabel="RIGHT"
-          color="green"
-        />
-        <Slider
-          label="PAN Y"
-          value={positionY}
-          onChange={setPositionY}
-          leftLabel="UP"
-          rightLabel="DOWN"
-          color="green"
-        />
+        {/* Deck A Position */}
+        <div className={`rounded p-1 ${positionDeck === "A" ? "bg-cyan-500/20 ring-1 ring-cyan-500" : ""}`}>
+          <Slider
+            label="A PAN X"
+            value={positionAX}
+            onChange={setPositionAX}
+            leftLabel="LEFT"
+            rightLabel="RIGHT"
+            color="cyan"
+          />
+          <Slider
+            label="A PAN Y"
+            value={positionAY}
+            onChange={setPositionAY}
+            leftLabel="UP"
+            rightLabel="DOWN"
+            color="cyan"
+          />
+        </div>
+        {/* Deck B Position */}
+        <div className={`rounded p-1 ${positionDeck === "B" ? "bg-rose-500/20 ring-1 ring-rose-500" : ""}`}>
+          <Slider
+            label="B PAN X"
+            value={positionBX}
+            onChange={setPositionBX}
+            leftLabel="LEFT"
+            rightLabel="RIGHT"
+            color="rose"
+          />
+          <Slider
+            label="B PAN Y"
+            value={positionBY}
+            onChange={setPositionBY}
+            leftLabel="UP"
+            rightLabel="DOWN"
+            color="rose"
+          />
+        </div>
         <Slider
           label="ZOOM A"
           value={(scaleA - 0.5) / 1.5}

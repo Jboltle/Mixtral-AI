@@ -44,8 +44,11 @@ export function MidiConnectionManager() {
                 era: data.state.era,
                 // Mixer controls
                 crossfade: data.state.crossfade,
-                positionX: data.state.positionX,
-                positionY: data.state.positionY,
+                positionAX: data.state.positionAX,
+                positionAY: data.state.positionAY,
+                positionBX: data.state.positionBX,
+                positionBY: data.state.positionBY,
+                positionDeck: data.state.positionDeck,
                 scaleA: data.state.scaleA,
                 scaleB: data.state.scaleB,
                 master: data.state.master,

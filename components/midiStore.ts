@@ -17,8 +17,11 @@ export interface MidiState {
 
   // Mixer controls
   crossfade: number;
-  positionX: number;   // Image pan X (0=left, 0.5=center, 1=right)
-  positionY: number;   // Image pan Y (0=top, 0.5=center, 1=bottom)
+  positionAX: number;  // Deck A pan X (0=left, 0.5=center, 1=right)
+  positionAY: number;  // Deck A pan Y (0=top, 0.5=center, 1=bottom)
+  positionBX: number;  // Deck B pan X
+  positionBY: number;  // Deck B pan Y
+  positionDeck: "A" | "B";  // Which deck jog wheels control
   scaleA: number;      // Deck A zoom (0.5-2.0)
   scaleB: number;      // Deck B zoom (0.5-2.0)
   filterA: number;     // Deck A filter
@@ -77,8 +80,11 @@ export interface MidiState {
   setTexture: (value: number) => void;
   setEra: (value: number) => void;
   setCrossfade: (value: number) => void;
-  setPositionX: (value: number) => void;
-  setPositionY: (value: number) => void;
+  setPositionAX: (value: number) => void;
+  setPositionAY: (value: number) => void;
+  setPositionBX: (value: number) => void;
+  setPositionBY: (value: number) => void;
+  setPositionDeck: (deck: "A" | "B") => void;
   setScaleA: (value: number) => void;
   setScaleB: (value: number) => void;
   setFilterA: (value: number) => void;
@@ -104,8 +110,11 @@ export const useMidiStore = create<MidiState>((set, get) => ({
 
   // Mixer controls
   crossfade: 0.5,
-  positionX: 0.5,
-  positionY: 0.5,
+  positionAX: 0.5,
+  positionAY: 0.5,
+  positionBX: 0.5,
+  positionBY: 0.5,
+  positionDeck: "A",
   scaleA: 1.0,
   scaleB: 1.0,
   filterA: 0.5,
@@ -180,8 +189,11 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   setTexture: (texture) => set({ texture }),
   setEra: (era) => set({ era }),
   setCrossfade: (crossfade) => set({ crossfade }),
-  setPositionX: (positionX) => set({ positionX }),
-  setPositionY: (positionY) => set({ positionY }),
+  setPositionAX: (positionAX) => set({ positionAX }),
+  setPositionAY: (positionAY) => set({ positionAY }),
+  setPositionBX: (positionBX) => set({ positionBX }),
+  setPositionBY: (positionBY) => set({ positionBY }),
+  setPositionDeck: (positionDeck) => set({ positionDeck }),
   setScaleA: (scaleA) => set({ scaleA }),
   setScaleB: (scaleB) => set({ scaleB }),
   setFilterA: (filterA) => set({ filterA }),
