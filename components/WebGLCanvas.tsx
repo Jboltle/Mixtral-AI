@@ -40,6 +40,7 @@ export function WebGLCanvas() {
   const setLastRemixUrl = useMidiStore((s) => s.setLastRemixUrl);
   const setProcessing = useMidiStore((s) => s.setProcessing);
   const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
+  const setIsLoaded = useMidiStore((s) => s.setIsLoaded);
 
   // Initialize Three.js
   useEffect(() => {
@@ -243,15 +244,19 @@ export function WebGLCanvas() {
   // Load media when clip changes
   useEffect(() => {
     if (activeClipA && materialRef.current) {
-      loadMedia(activeClipA, videoARef.current, materialRef.current.uniforms.uDeckA);
+      loadMedia(activeClipA, videoARef.current, materialRef.current.uniforms.uDeckA, () => {
+        setIsLoaded("A", true);
+      });
     }
-  }, [activeClipA]);
+  }, [activeClipA, setIsLoaded]);
 
   useEffect(() => {
     if (activeClipB && materialRef.current) {
-      loadMedia(activeClipB, videoBRef.current, materialRef.current.uniforms.uDeckB);
+      loadMedia(activeClipB, videoBRef.current, materialRef.current.uniforms.uDeckB, () => {
+        setIsLoaded("B", true);
+      });
     }
-  }, [activeClipB]);
+  }, [activeClipB, setIsLoaded]);
 
   // Handle PLAY button press - send both deck images to AI for blending
   useEffect(() => {
@@ -298,6 +303,10 @@ export function WebGLCanvas() {
             color: store.color,
             texture: store.texture,
             era: store.era,
+            perspective: store.perspective,
+            depth: store.depth,
+            atmosphere: store.atmosphere,
+            composition: store.composition,
           }),
         });
 
@@ -345,7 +354,8 @@ function isImageUrl(path: string): boolean {
 function loadMedia(
   path: string, 
   video: HTMLVideoElement | null, 
-  uniform: { value: THREE.Texture }
+  uniform: { value: THREE.Texture },
+  onLoaded?: () => void
 ) {
   
   // Check if it's a video first (more specific check)
@@ -369,6 +379,11 @@ function loadMedia(
       uniform.value = videoTexture;
       
       video.play().catch(() => {});
+      
+      // Call onLoaded when video can play
+      video.onloadeddata = () => {
+        onLoaded?.();
+      };
     }
   } else if (isImageUrl(path)) {
     // Load image
@@ -381,6 +396,7 @@ function loadMedia(
         texture.magFilter = THREE.LinearFilter;
         texture.needsUpdate = true;
         uniform.value = texture;
+        onLoaded?.();
       },
       undefined,
       (error) => {
@@ -407,6 +423,11 @@ function loadMedia(
     uniform.value = videoTexture;
     
     video.play().catch(() => {});
+    
+    // Call onLoaded when video can play
+    video.onloadeddata = () => {
+      onLoaded?.();
+    };
   }
 }
 

@@ -14,6 +14,11 @@ export interface MidiState {
   color: number;       // 0=muted, 1=vibrant
   texture: number;     // 0=smooth, 1=gritty
   era: number;         // 0=vintage, 1=futuristic
+  // New prompt controls
+  perspective: number; // 0=close-up/macro, 1=wide/panoramic
+  depth: number;       // 0=flat/2D, 1=deep 3D perspective
+  atmosphere: number;  // 0=minimal/clean, 1=busy/complex
+  composition: number; // 0=centered/symmetrical, 1=dynamic/asymmetric
 
   // Mixer controls
   crossfade: number;
@@ -50,6 +55,10 @@ export interface MidiState {
   // Loaded assets
   activeClipA: string;
   activeClipB: string;
+  thumbnailA: string;   // Thumbnail URL for Deck A header preview
+  thumbnailB: string;   // Thumbnail URL for Deck B header preview
+  isLoadedA: boolean;   // Texture successfully loaded for Deck A
+  isLoadedB: boolean;   // Texture successfully loaded for Deck B
 
   // UI state
   browseOpen: boolean;
@@ -63,6 +72,8 @@ export interface MidiState {
   setBrowseOpen: (open: boolean) => void;
   setTargetDeck: (deck: "A" | "B") => void;
   setActiveClip: (deck: "A" | "B", clip: string) => void;
+  setActiveClipWithThumbnail: (deck: "A" | "B", url: string, thumbnail: string) => void;
+  setIsLoaded: (deck: "A" | "B", loaded: boolean) => void;
   setProcessing: (processing: boolean) => void;
   setRemixModalOpen: (open: boolean) => void;
   triggerFreeze: () => void;
@@ -79,6 +90,10 @@ export interface MidiState {
   setColor: (value: number) => void;
   setTexture: (value: number) => void;
   setEra: (value: number) => void;
+  setPerspective: (value: number) => void;
+  setDepth: (value: number) => void;
+  setAtmosphere: (value: number) => void;
+  setComposition: (value: number) => void;
   setCrossfade: (value: number) => void;
   setPositionAX: (value: number) => void;
   setPositionAY: (value: number) => void;
@@ -107,6 +122,10 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   color: 0.5,
   texture: 0.5,
   era: 0.5,
+  perspective: 0.5,
+  depth: 0.5,
+  atmosphere: 0.5,
+  composition: 0.5,
 
   // Mixer controls
   crossfade: 0.5,
@@ -139,6 +158,10 @@ export const useMidiStore = create<MidiState>((set, get) => ({
 
   activeClipA: "",
   activeClipB: "",
+  thumbnailA: "",
+  thumbnailB: "",
+  isLoadedA: false,
+  isLoadedB: false,
 
   browseOpen: false,
   targetDeck: "A",
@@ -159,7 +182,17 @@ export const useMidiStore = create<MidiState>((set, get) => ({
     set({ targetDeck }),
 
   setActiveClip: (deck, clip) =>
-    set(deck === "A" ? { activeClipA: clip } : { activeClipB: clip }),
+    set(deck === "A" 
+      ? { activeClipA: clip, isLoadedA: false } 
+      : { activeClipB: clip, isLoadedB: false }),
+
+  setActiveClipWithThumbnail: (deck, url, thumbnail) =>
+    set(deck === "A"
+      ? { activeClipA: url, thumbnailA: thumbnail, isLoadedA: false }
+      : { activeClipB: url, thumbnailB: thumbnail, isLoadedB: false }),
+
+  setIsLoaded: (deck, loaded) =>
+    set(deck === "A" ? { isLoadedA: loaded } : { isLoadedB: loaded }),
 
   setProcessing: (processing) =>
     set({ processing }),
@@ -188,6 +221,10 @@ export const useMidiStore = create<MidiState>((set, get) => ({
   setColor: (color) => set({ color }),
   setTexture: (texture) => set({ texture }),
   setEra: (era) => set({ era }),
+  setPerspective: (perspective) => set({ perspective }),
+  setDepth: (depth) => set({ depth }),
+  setAtmosphere: (atmosphere) => set({ atmosphere }),
+  setComposition: (composition) => set({ composition }),
   setCrossfade: (crossfade) => set({ crossfade }),
   setPositionAX: (positionAX) => set({ positionAX }),
   setPositionAY: (positionAY) => set({ positionAY }),

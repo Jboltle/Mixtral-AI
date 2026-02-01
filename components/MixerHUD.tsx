@@ -32,6 +32,34 @@ function getStyleForEra(v: number): string {
   return "CYBERPUNK / FUTURE";
 }
 
+function getStyleForPerspective(v: number): string {
+  if (v < 0.3) return "CLOSE-UP / MACRO";
+  if (v < 0.5) return "MEDIUM SHOT";
+  if (v < 0.7) return "WIDE SHOT";
+  return "PANORAMIC";
+}
+
+function getStyleForDepth(v: number): string {
+  if (v < 0.3) return "FLAT / 2D";
+  if (v < 0.5) return "SUBTLE DEPTH";
+  if (v < 0.7) return "3D PERSPECTIVE";
+  return "DEEP LAYERS";
+}
+
+function getStyleForAtmosphere(v: number): string {
+  if (v < 0.3) return "MINIMALIST";
+  if (v < 0.5) return "CLEAN";
+  if (v < 0.7) return "DETAILED";
+  return "COMPLEX / BUSY";
+}
+
+function getStyleForComposition(v: number): string {
+  if (v < 0.3) return "CENTERED";
+  if (v < 0.5) return "BALANCED";
+  if (v < 0.7) return "RULE OF THIRDS";
+  return "DYNAMIC / ASYMMETRIC";
+}
+
 export function MixerHUD() {
   // AI Style knobs (these affect the style transfer)
   const realism = useMidiStore((s) => s.realism);
@@ -44,6 +72,12 @@ export function MixerHUD() {
   const detail = useMidiStore((s) => s.detail);
   const color = useMidiStore((s) => s.color);
   const texture = useMidiStore((s) => s.texture);
+  
+  // New scene controls
+  const perspective = useMidiStore((s) => s.perspective);
+  const depth = useMidiStore((s) => s.depth);
+  const atmosphere = useMidiStore((s) => s.atmosphere);
+  const composition = useMidiStore((s) => s.composition);
 
   // Mixer controls
   const crossfade = useMidiStore((s) => s.crossfade);
@@ -66,6 +100,10 @@ export function MixerHUD() {
   const setDetail = useMidiStore((s) => s.setDetail);
   const setColor = useMidiStore((s) => s.setColor);
   const setTexture = useMidiStore((s) => s.setTexture);
+  const setPerspective = useMidiStore((s) => s.setPerspective);
+  const setDepth = useMidiStore((s) => s.setDepth);
+  const setAtmosphere = useMidiStore((s) => s.setAtmosphere);
+  const setComposition = useMidiStore((s) => s.setComposition);
   const setCrossfade = useMidiStore((s) => s.setCrossfade);
   const setPositionAX = useMidiStore((s) => s.setPositionAX);
   const setPositionAY = useMidiStore((s) => s.setPositionAY);
@@ -78,8 +116,16 @@ export function MixerHUD() {
 
   return (
     <div className="h-full flex flex-col p-3 gap-3 overflow-y-auto">
-      {/* AI Style Controls - These determine the output style */}
-      <Section title="AI Style Transfer">
+      {/* Deck A FX - Left Side Knobs (top to bottom) */}
+      <Section title="Deck A FX">
+        <Slider
+          label="LIGHTING"
+          value={lighting}
+          onChange={setLighting}
+          leftLabel="DARK"
+          rightLabel="BRIGHT"
+          color="cyan"
+        />
         <StyleSlider
           label="REALISM"
           value={realism}
@@ -87,7 +133,7 @@ export function MixerHUD() {
           leftLabel="PHOTO"
           rightLabel="SURREAL"
           activeStyle={getStyleForRealism(realism)}
-          color="amber"
+          color="cyan"
         />
         <StyleSlider
           label="MEDIUM"
@@ -96,36 +142,6 @@ export function MixerHUD() {
           leftLabel="DIGITAL"
           rightLabel="PAINTED"
           activeStyle={getStyleForMedium(medium)}
-          color="amber"
-        />
-        <StyleSlider
-          label="MOOD"
-          value={emotion}
-          onChange={setEmotion}
-          leftLabel="CALM"
-          rightLabel="INTENSE"
-          activeStyle={getStyleForEmotion(emotion)}
-          color="rose"
-        />
-        <StyleSlider
-          label="ERA"
-          value={era}
-          onChange={setEra}
-          leftLabel="RETRO"
-          rightLabel="FUTURE"
-          activeStyle={getStyleForEra(era)}
-          color="rose"
-        />
-      </Section>
-
-      {/* Visual Effects - Real-time shader controls */}
-      <Section title="Visual FX">
-        <Slider
-          label="LIGHTING"
-          value={lighting}
-          onChange={setLighting}
-          leftLabel="DARK"
-          rightLabel="BRIGHT"
           color="cyan"
         />
         <Slider
@@ -136,13 +152,35 @@ export function MixerHUD() {
           rightLabel="SHARP"
           color="cyan"
         />
+      </Section>
+
+      {/* Deck B FX - Right Side Knobs (top to bottom) */}
+      <Section title="Deck B FX">
+        <StyleSlider
+          label="ERA"
+          value={era}
+          onChange={setEra}
+          leftLabel="RETRO"
+          rightLabel="FUTURE"
+          activeStyle={getStyleForEra(era)}
+          color="rose"
+        />
+        <StyleSlider
+          label="MOOD"
+          value={emotion}
+          onChange={setEmotion}
+          leftLabel="CALM"
+          rightLabel="INTENSE"
+          activeStyle={getStyleForEmotion(emotion)}
+          color="rose"
+        />
         <Slider
           label="COLOR"
           value={color}
           onChange={setColor}
           leftLabel="MUTED"
           rightLabel="VIBRANT"
-          color="cyan"
+          color="rose"
         />
         <Slider
           label="TEXTURE"
@@ -150,7 +188,47 @@ export function MixerHUD() {
           onChange={setTexture}
           leftLabel="SMOOTH"
           rightLabel="GRITTY"
-          color="cyan"
+          color="rose"
+        />
+      </Section>
+
+      {/* Scene FX - New prompt parameters */}
+      <Section title="Scene FX">
+        <StyleSlider
+          label="PERSPECTIVE"
+          value={perspective}
+          onChange={setPerspective}
+          leftLabel="CLOSE"
+          rightLabel="WIDE"
+          activeStyle={getStyleForPerspective(perspective)}
+          color="purple"
+        />
+        <StyleSlider
+          label="DEPTH"
+          value={depth}
+          onChange={setDepth}
+          leftLabel="FLAT"
+          rightLabel="3D"
+          activeStyle={getStyleForDepth(depth)}
+          color="purple"
+        />
+        <StyleSlider
+          label="ATMOSPHERE"
+          value={atmosphere}
+          onChange={setAtmosphere}
+          leftLabel="MINIMAL"
+          rightLabel="COMPLEX"
+          activeStyle={getStyleForAtmosphere(atmosphere)}
+          color="purple"
+        />
+        <StyleSlider
+          label="COMPOSITION"
+          value={composition}
+          onChange={setComposition}
+          leftLabel="CENTERED"
+          rightLabel="DYNAMIC"
+          activeStyle={getStyleForComposition(composition)}
+          color="purple"
         />
       </Section>
 

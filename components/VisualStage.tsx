@@ -16,6 +16,11 @@ export function VisualStage() {
   const processing = useMidiStore((s) => s.processing);
   const setActiveClip = useMidiStore((s) => s.setActiveClip);
   const setRemixModalOpen = useMidiStore((s) => s.setRemixModalOpen);
+  const isLoadedA = useMidiStore((s) => s.isLoadedA);
+  const isLoadedB = useMidiStore((s) => s.isLoadedB);
+  const setBrowseOpen = useMidiStore((s) => s.setBrowseOpen);
+  
+  const bothDecksLoaded = isLoadedA && isLoadedB;
 
   const handleLoadToDeck = (deck: "A" | "B") => {
     if (lastRemixUrl) {
@@ -109,6 +114,51 @@ export function VisualStage() {
         WebGL Active
       </div>
       <WebGLCanvas />
+
+      {/* Gate overlay - requires both decks to be loaded */}
+      {!bothDecksLoaded && (
+        <div className="absolute inset-0 bg-black/95 flex flex-col items-center justify-center z-40">
+          <div className="text-center space-y-6">
+            <h2 className="text-2xl font-bold text-white">Load Images to Begin</h2>
+            <p className="text-white/60 text-sm max-w-md">
+              Select an image for each deck to start mixing. Both decks need media loaded before you can use the app.
+            </p>
+            
+            {/* Status checklist */}
+            <div className="flex justify-center gap-8 mt-4">
+              <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
+                isLoadedA ? "bg-cyan-500/20 text-cyan-400" : "bg-white/5 text-white/40"
+              }`}>
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold ${
+                  isLoadedA ? "bg-cyan-500 text-black" : "bg-white/10 text-white/40"
+                }`}>
+                  {isLoadedA ? "✓" : "A"}
+                </span>
+                <span>Deck A {isLoadedA ? "Ready" : "Empty"}</span>
+              </div>
+              <div className={`flex items-center gap-2 px-4 py-2 rounded-lg ${
+                isLoadedB ? "bg-rose-500/20 text-rose-400" : "bg-white/5 text-white/40"
+              }`}>
+                <span className={`w-6 h-6 rounded-full flex items-center justify-center text-sm font-bold ${
+                  isLoadedB ? "bg-rose-500 text-black" : "bg-white/10 text-white/40"
+                }`}>
+                  {isLoadedB ? "✓" : "B"}
+                </span>
+                <span>Deck B {isLoadedB ? "Ready" : "Empty"}</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => setBrowseOpen(true)}
+              className="px-8 py-3 bg-amber-500 text-black font-bold rounded-lg hover:bg-amber-400 transition-colors mt-4"
+            >
+              BROWSE MEDIA
+            </button>
+            
+            <p className="text-white/30 text-xs">Press B to open browser</p>
+          </div>
+        </div>
+      )}
 
       {/* Result image overlay with CSS morph transition */}
       <div

@@ -17,6 +17,10 @@ export function VJAppShell() {
   const triggerFreeze = useMidiStore((s) => s.triggerFreeze);
   const setTargetDeck = useMidiStore((s) => s.setTargetDeck);
   const browseToggle = useMidiStore((s) => s.browseToggle);
+  const isLoadedA = useMidiStore((s) => s.isLoadedA);
+  const isLoadedB = useMidiStore((s) => s.isLoadedB);
+  
+  const bothDecksLoaded = isLoadedA && isLoadedB;
 
   // Global keyboard shortcuts
   const handleKeyDown = useCallback(
@@ -31,13 +35,21 @@ export function VJAppShell() {
 
       switch (e.key.toLowerCase()) {
         case "b":
+          // Can only close browser if both decks are loaded
+          if (browseOpen && !bothDecksLoaded) {
+            // Can't close - both decks need to be loaded
+            break;
+          }
           setBrowseOpen(!browseOpen);
           break;
         case "escape":
           if (remixModalOpen) {
             setRemixModalOpen(false);
           } else if (browseOpen) {
-            setBrowseOpen(false);
+            // Can only close browser if both decks are loaded
+            if (bothDecksLoaded) {
+              setBrowseOpen(false);
+            }
           }
           break;
         case " ":
@@ -56,7 +68,7 @@ export function VJAppShell() {
           break;
       }
     },
-    [browseOpen, setBrowseOpen, remixModalOpen, setRemixModalOpen, triggerFreeze, setTargetDeck]
+    [browseOpen, setBrowseOpen, remixModalOpen, setRemixModalOpen, triggerFreeze, setTargetDeck, bothDecksLoaded]
   );
 
   useEffect(() => {

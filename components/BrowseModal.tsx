@@ -40,6 +40,11 @@ export function BrowseModal() {
   const targetDeck = useMidiStore((s) => s.targetDeck);
   const setTargetDeck = useMidiStore((s) => s.setTargetDeck);
   const setActiveClip = useMidiStore((s) => s.setActiveClip);
+  const setActiveClipWithThumbnail = useMidiStore((s) => s.setActiveClipWithThumbnail);
+  const isLoadedA = useMidiStore((s) => s.isLoadedA);
+  const isLoadedB = useMidiStore((s) => s.isLoadedB);
+  
+  const bothDecksLoaded = isLoadedA && isLoadedB;
   
   // MIDI browse controls
   const browseIndex = useMidiStore((s) => s.browseIndex);
@@ -121,11 +126,29 @@ export function BrowseModal() {
   const handleLoad = useCallback(() => {
     const item = items[selectedIndex];
     if (item) {
-      console.log("[Browse] Loading to Deck", targetDeck, "URL:", item.url);
-      setActiveClip(targetDeck, item.url);
-      setBrowseOpen(false);
+      console.log("[Browse] Loading to Deck", targetDeck, "URL:", item.url, "Thumbnail:", item.thumbnail);
+      setActiveClipWithThumbnail(targetDeck, item.url, item.thumbnail || item.url);
+      
+      // Check if both decks will be loaded after this action
+      const willBothBeLoaded = targetDeck === "A" 
+        ? (true && isLoadedB) // A is being loaded, check if B is already loaded
+        : (isLoadedA && true); // B is being loaded, check if A is already loaded
+      
+      // Only close browser if both decks will be loaded, or if both are already loaded
+      // Note: The new image won't be immediately "loaded" (texture loading is async)
+      // So we need to check if the other deck has a clip set
+      const otherDeckHasClip = targetDeck === "A" 
+        ? useMidiStore.getState().activeClipB !== ""
+        : useMidiStore.getState().activeClipA !== "";
+        
+      if (otherDeckHasClip) {
+        setBrowseOpen(false);
+      } else {
+        // Switch to the other deck for next load
+        setTargetDeck(targetDeck === "A" ? "B" : "A");
+      }
     }
-  }, [items, selectedIndex, targetDeck, setActiveClip, setBrowseOpen]);
+  }, [items, selectedIndex, targetDeck, setActiveClipWithThumbnail, setBrowseOpen, setTargetDeck, isLoadedA, isLoadedB]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -232,12 +255,18 @@ export function BrowseModal() {
       const item = items[selectedIndex];
       if (item) {
         console.log("[Browse] SHIFT_A → Load to Deck A:", item.url);
-        setActiveClip("A", item.url);
-        setBrowseOpen(false);
+        setActiveClipWithThumbnail("A", item.url, item.thumbnail || item.url);
+        // Check if other deck has a clip
+        const otherDeckHasClip = useMidiStore.getState().activeClipB !== "";
+        if (otherDeckHasClip) {
+          setBrowseOpen(false);
+        } else {
+          setTargetDeck("B");
+        }
       }
       prevLoadA.current = loadA;
     }
-  }, [loadA, browseLevel, items, selectedIndex, setActiveClip, setBrowseOpen]);
+  }, [loadA, browseLevel, items, selectedIndex, setActiveClipWithThumbnail, setBrowseOpen, setTargetDeck]);
 
   // MIDI SHIFT_B (loadB state) - Load to Deck B
   const prevLoadB = useRef(loadB);
@@ -246,12 +275,18 @@ export function BrowseModal() {
       const item = items[selectedIndex];
       if (item) {
         console.log("[Browse] SHIFT_B → Load to Deck B:", item.url);
-        setActiveClip("B", item.url);
-        setBrowseOpen(false);
+        setActiveClipWithThumbnail("B", item.url, item.thumbnail || item.url);
+        // Check if other deck has a clip
+        const otherDeckHasClip = useMidiStore.getState().activeClipA !== "";
+        if (otherDeckHasClip) {
+          setBrowseOpen(false);
+        } else {
+          setTargetDeck("A");
+        }
       }
       prevLoadB.current = loadB;
     }
-  }, [loadB, browseLevel, items, selectedIndex, setActiveClip, setBrowseOpen]);
+  }, [loadB, browseLevel, items, selectedIndex, setActiveClipWithThumbnail, setBrowseOpen, setTargetDeck]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
