@@ -18,15 +18,14 @@ export function TopBar() {
           VJ
         </div>
         <span className="text-white/80 font-medium hidden sm:block">
-          Visual DJ
-        </span>
+Mixtral AI        </span>
       </div>
 
       {/* Deck indicators */}
       <div className="flex-1 flex items-center gap-4 justify-center">
         <DeckLabel deck="A" clip={activeClipA} thumbnail={thumbnailA} />
         <span className="text-white/30">↔</span>
-        <DeckLabel deck="B" clip={activeClipB} thumbnail={thumbnailB} />
+      <DeckLabel deck="B" clip={activeClipB} thumbnail={thumbnailB} />
       </div>
 
       {/* Action buttons */}

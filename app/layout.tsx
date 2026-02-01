@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Visual DJ",
-  description: "AI-powered Visual DJ Tool with MIDI controller support",
+  title: "Mixtral-AI",
+  description: "AI-powered Remixing Tool with MIDI controller support",
 };
 
 export default function RootLayout({

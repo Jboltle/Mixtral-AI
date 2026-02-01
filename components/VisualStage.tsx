@@ -188,10 +188,10 @@ export function VisualStage() {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-900 to-black ">
         <div className="text-center">
-          <h1 className="text-2xl text-white mb-4">Visual DJ</h1>
+          <h1 className="text-2xl text-white mb-4">Mixtral AI</h1>
           <button
             onClick={() => setStarted(true)}
-            className="px-8 py-4 bg-amber-500 text-black font-bold rounded-lg hover:bg-amber-400 transition-colors"
+            className="px-4 py-4 bg-amber-500 text-black font-bold rounded-lg justify-center  hover:bg-amber-400 transition-colors"
           >
             Click to Start
           </button>
@@ -202,9 +202,6 @@ export function VisualStage() {
 
   return (
     <div className="absolute inset-0 bg-black">
-      <div className="absolute top-2 left-2 z-50 text-xs text-green-400 bg-black/80 px-2 py-1 rounded">
-        WebGL Active
-      </div>
       <WebGLCanvas />
 
       {/* Wipe comparison overlay - lives on the stage */}

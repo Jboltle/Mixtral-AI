@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { fal } from "@fal-ai/client";
 import { buildRemixPrompt } from "@/lib/fal";
+import { readFile } from "fs/promises";
+import { join } from "path";
 
 // Configure fal for server-side
 fal.config({
@@ -34,15 +36,53 @@ export async function POST(request: NextRequest) {
     console.log("[Snapshot] Image A:", imageA);
     console.log("[Snapshot] Image B:", imageB);
     
-    // Validate URLs are accessible (must be http/https, not local paths)
-    const isValidUrl = (url: string) => url.startsWith('http://') || url.startsWith('https://');
-    if (!isValidUrl(imageA) || !isValidUrl(imageB)) {
-      console.error("[Snapshot] Invalid URLs - must be http/https, got:", { imageA, imageB });
+    // Helper to get a publicly accessible URL for an image
+    // If local path, upload to FAL storage first
+    const getAccessibleUrl = async (url: string): Promise<string> => {
+      if (url.startsWith('http://') || url.startsWith('https://')) {
+        return url;
+      }
+      
+      // Local path - read file and upload to FAL storage
+      console.log("[Snapshot] Uploading local image to FAL storage:", url);
+      try {
+        // Remove leading slash and construct path to public folder
+        const relativePath = url.startsWith('/') ? url.slice(1) : url;
+        const filePath = join(process.cwd(), 'public', relativePath);
+        
+        // Read the file
+        const fileBuffer = await readFile(filePath);
+        const blob = new Blob([fileBuffer], { type: 'image/jpeg' });
+        
+        // Upload to FAL storage
+        const falUrl = await fal.storage.upload(blob);
+        console.log("[Snapshot] Uploaded to FAL storage:", falUrl);
+        return falUrl;
+      } catch (error) {
+        console.error("[Snapshot] Failed to upload local image:", error);
+        throw new Error(`Failed to upload local image: ${url}`);
+      }
+    };
+    
+    // Get accessible URLs for both images
+    let fullImageA: string;
+    let fullImageB: string;
+    
+    try {
+      [fullImageA, fullImageB] = await Promise.all([
+        getAccessibleUrl(imageA),
+        getAccessibleUrl(imageB),
+      ]);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
       return NextResponse.json(
-        { error: "Images must be publicly accessible URLs (http/https)" },
+        { error: errorMessage },
         { status: 400 }
       );
     }
+    
+    console.log("[Snapshot] Final URL A:", fullImageA);
+    console.log("[Snapshot] Final URL B:", fullImageB);
     
     const cf = crossfade ?? 0.5;
 
@@ -171,7 +211,7 @@ export async function POST(request: NextRequest) {
     const flexResult = await fal.subscribe("fal-ai/flux-2-flex/edit", {
       input: {
         prompt: combinationPrompt,
-        image_urls: [imageA, imageB],
+        image_urls: [fullImageA, fullImageB],
         image_size: {
           width: 1920,
           height: 1080,
@@ -196,8 +236,8 @@ export async function POST(request: NextRequest) {
       console.log("[Snapshot] FLUX.2 [flex] failed, falling back to dissolve...");
       const dissolveResult = await fal.subscribe("fal-ai/post-processing/dissolve", {
         input: {
-          image_url: imageA,
-          dissolve_image_url: imageB,
+          image_url: fullImageA,
+          dissolve_image_url: fullImageB,
           dissolve_factor: cf,
         },
         logs: true,

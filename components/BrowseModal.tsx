@@ -18,6 +18,7 @@ interface MediaItem {
 }
 
 const PHOTO_CATEGORIES = [
+  { id: "custom", name: "Custom", icon: "📁" },
   { id: "portrait", name: "Portraits", icon: "👤" },
   { id: "landscape", name: "Landscapes", icon: "🏔️" },
   { id: "abstract", name: "Abstract", icon: "🎨" },
@@ -53,19 +54,52 @@ export function BrowseModal() {
   const loadB = useMidiStore((s) => s.loadB);
 
   const [showVideos, setShowVideos] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState("portrait");
+  const [selectedCategory, setSelectedCategory] = useState("custom");
   const [categoryIndex, setCategoryIndex] = useState(0);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(false);
   
+  // Upload state
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  
   // Navigation level: "category" or "image"
   const [browseLevel, setBrowseLevel] = useState<"category" | "image">("category");
 
   const categories = showVideos ? VIDEO_CATEGORIES : PHOTO_CATEGORIES;
+  const isCustomCategory = selectedCategory === "custom" && !showVideos;
 
-  // Fetch media from API
+  // Fetch custom images from local storage
+  const fetchCustomImages = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/custom-images");
+      const data = await response.json();
+
+      const mediaItems: MediaItem[] = (data.media || []).map((item: any) => ({
+        id: item.id,
+        name: item.name,
+        type: "image" as const,
+        url: item.url,
+        thumbnail: item.thumbnail,
+        width: item.width || 0,
+        height: item.height || 0,
+        photographer: item.photographer,
+      }));
+
+      setItems(mediaItems);
+      setSelectedIndex(0);
+    } catch (error) {
+      console.error("Failed to fetch custom images:", error);
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // Fetch media from Pexels API
   const fetchMedia = useCallback(async (query: string, type: "photos" | "videos") => {
     setLoading(true);
     try {
@@ -98,11 +132,54 @@ export function BrowseModal() {
     }
   }, []);
 
+  // Handle file upload
+  const handleUpload = useCallback(async (file: File) => {
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error("[Upload] Error:", data.error);
+        return;
+      }
+
+      console.log("[Upload] Success:", data.file);
+      // Refresh the custom images list
+      await fetchCustomImages();
+    } catch (error) {
+      console.error("[Upload] Failed:", error);
+    } finally {
+      setUploading(false);
+    }
+  }, [fetchCustomImages]);
+
+  // Handle file input change
+  const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleUpload(file);
+    }
+    // Reset the input so the same file can be selected again
+    e.target.value = "";
+  }, [handleUpload]);
+
   // Fetch on category/mode change
   useEffect(() => {
-    const type = showVideos ? "videos" : "photos";
-    fetchMedia(selectedCategory, type);
-  }, [selectedCategory, showVideos, fetchMedia]);
+    if (isCustomCategory) {
+      fetchCustomImages();
+    } else {
+      const type = showVideos ? "videos" : "photos";
+      fetchMedia(selectedCategory, type);
+    }
+  }, [selectedCategory, showVideos, fetchMedia, fetchCustomImages, isCustomCategory]);
 
   // Search with debounce
   useEffect(() => {
@@ -119,7 +196,8 @@ export function BrowseModal() {
   // Handle switching between photos/videos
   useEffect(() => {
     // Reset category when switching modes
-    setSelectedCategory(showVideos ? "nature" : "portrait");
+    setSelectedCategory(showVideos ? "nature" : "custom");
+    setCategoryIndex(0);
     setSearchQuery("");
   }, [showVideos]);
 
@@ -397,16 +475,47 @@ export function BrowseModal() {
             {browseLevel === "category" && (
               <div className="text-xs text-white/40 mb-2">Press MODE to enter category</div>
             )}
+            {/* Hidden file input for uploads */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            
             {loading ? (
               <div className="flex items-center justify-center h-full">
-                <div className="text-white/50">Loading from Pexels...</div>
+                <div className="text-white/50">{isCustomCategory ? "Loading custom images..." : "Loading from Pexels..."}</div>
               </div>
-            ) : items.length === 0 ? (
+            ) : items.length === 0 && !isCustomCategory ? (
               <div className="flex items-center justify-center h-full">
                 <div className="text-white/30">No items found</div>
               </div>
             ) : (
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+                {/* Upload button - only show in custom category */}
+                {isCustomCategory && (
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="relative aspect-video rounded-lg overflow-hidden border-2 border-dashed border-white/20 hover:border-amber-500/50 transition-all flex flex-col items-center justify-center gap-2 bg-white/5 hover:bg-white/10"
+                  >
+                    {uploading ? (
+                      <>
+                        <div className="w-8 h-8 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
+                        <span className="text-white/50 text-sm">Uploading...</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg className="w-8 h-8 text-white/40" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span className="text-white/50 text-sm">Upload Image</span>
+                      </>
+                    )}
+                  </button>
+                )}
                 {items.map((item, index) => (
                   <button
                     key={item.id}
@@ -489,20 +598,22 @@ export function BrowseModal() {
               <span>[Shift A] Deck A</span>
               <span>[Shift B] Deck B</span>
             </div>
-            {/* Pexels Attribution */}
-            <a
-              href="https://www.pexels.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white/60 transition-colors"
-            >
-              <span>Media by</span>
-              <img
-                src="https://images.pexels.com/lib/api/pexels-white.png"
-                alt="Pexels"
-                className="h-4 opacity-50"
-              />
-            </a>
+            {/* Pexels Attribution - only show when not in custom category */}
+            {!isCustomCategory && (
+              <a
+                href="https://www.pexels.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-xs text-white/40 hover:text-white/60 transition-colors"
+              >
+                <span>Media by</span>
+                <img
+                  src="https://images.pexels.com/lib/api/pexels-white.png"
+                  alt="Pexels"
+                  className="h-4 opacity-50"
+                />
+              </a>
+            )}
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs text-white/40">{items.length} items</span>

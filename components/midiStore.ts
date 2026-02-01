@@ -17,8 +17,6 @@ export interface MidiState {
   // New prompt controls
   perspective: number; // 0=close-up/macro, 1=wide/panoramic
   depth: number;       // 0=flat/2D, 1=deep 3D perspective
-  atmosphere: number;  // 0=minimal/clean, 1=busy/complex
-  composition: number; // 0=centered/symmetrical, 1=dynamic/asymmetric
 
   // Mixer controls
   crossfade: number;
@@ -176,19 +174,19 @@ export const useMidiStore = create<MidiState>((set, get) => ({
     set((state) => {
       const newState = { ...state, ...data };
       // Sync MIDI controls to scene parameters
-      // filterA → perspective, filterB → depth
+      // filterA → atmosphere, filterB → composition
       if (data.filterA !== undefined) {
-        newState.perspective = data.filterA;
+        newState.atmosphere = data.filterA;
       }
       if (data.filterB !== undefined) {
-        newState.depth = data.filterB;
+        newState.composition = data.filterB;
       }
-      // master → atmosphere, scratch → composition
+      // master → perspective, scratch → depth
       if (data.master !== undefined) {
-        newState.atmosphere = data.master;
+        newState.perspective = data.master;
       }
       if (data.scratch !== undefined) {
-        newState.composition = data.scratch;
+        newState.depth = data.scratch;
       }
       return newState;
     }),
