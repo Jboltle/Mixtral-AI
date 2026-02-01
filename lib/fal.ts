@@ -99,7 +99,7 @@ export function buildRemixPrompt(params: PromptParams): string {
     styleParts.push("dark, moody, dramatic shadows, noir");
   } else if (pctLighting > 70) {
     styleParts.push("bright, sunny, golden hour, radiant");
-  }
+  }``
   
   // Color
   if (pctColor < 30) {
