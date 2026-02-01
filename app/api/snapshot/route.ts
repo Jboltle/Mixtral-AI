@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
       promptParts.push("Give it a futuristic cyberpunk aesthetic with neon lighting and sci-fi elements.");
     }
     
-    promptParts.push("High quality, masterpiece, professionally composed.");
+    promptParts.push("High quality, masterpiece, professionally composed. Landscape orientation, 16:9 aspect ratio, widescreen cinematic format.");
 
     const combinationPrompt = promptParts.join(" ");
     console.log("[Snapshot] Combination prompt:", combinationPrompt);
@@ -122,6 +122,10 @@ export async function POST(request: NextRequest) {
       input: {
         prompt: combinationPrompt,
         image_urls: [imageA, imageB],
+        image_size: {
+          width: 1920,
+          height: 1080,
+        },
         guidance_scale: 3.5,
         num_inference_steps: 28,
         enable_prompt_expansion: true,
