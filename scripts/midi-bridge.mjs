@@ -70,7 +70,7 @@ const state = {
   realism: 0.5,    // 0=photorealistic, 1=abstract
   medium: 0.5,     // 0=photography, 1=painting
   emotion: 0.5,    // 0=calm, 1=chaotic
-  style: 0.5,      // 0=sketch, 0.33=drawing, 0.66=cartoon, 1=anime
+  style: 0.5,      // 0=sketch, 0.5=normal, 0.75=cartoon, 1=anime
   lighting: 0.5,   // 0=dark/moody, 1=bright/sunny
   color: 0.5,      // 0=muted, 1=vibrant
   texture: 0.5,    // 0=smooth, 1=gritty

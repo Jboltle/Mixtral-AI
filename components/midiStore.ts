@@ -9,7 +9,7 @@ export interface MidiState {
   realism: number;     // 0=photorealistic, 1=abstract
   medium: number;      // 0=photography, 1=painting
   emotion: number;     // 0=calm, 1=chaotic
-  style: number;       // 0=sketch, 0.33=drawing, 0.66=cartoon, 1=anime
+  style: number;       // 0=sketch, 0.5=normal, 0.75=cartoon, 1=anime
   lighting: number;    // 0=dark/moody, 1=bright/sunny
   color: number;       // 0=muted, 1=vibrant
   texture: number;     // 0=smooth, 1=gritty

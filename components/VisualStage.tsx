@@ -14,7 +14,9 @@ export function VisualStage() {
   const [canvasSnapshot, setCanvasSnapshot] = useState<string | null>(null);
   const [showComparison, setShowComparison] = useState(false);
   const [showActionBar, setShowActionBar] = useState(false);
+  const [progress, setProgress] = useState(0);
   const prevRemixUrl = useRef<string | null>(null);
+  const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const remixModalOpen = useMidiStore((s) => s.remixModalOpen);
   const lastRemixUrl = useMidiStore((s) => s.lastRemixUrl);
@@ -101,6 +103,48 @@ export function VisualStage() {
     }
   }, [lastRemixUrl]);
 
+  // Animate progress when processing
+  useEffect(() => {
+    if (processing) {
+      setProgress(0);
+      let currentProgress = 0;
+      
+      // Clear any existing interval
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+      
+      progressIntervalRef.current = setInterval(() => {
+        // Fast start, slow finish curve
+        // Reaches ~85% in first 10 seconds, then crawls to 95% over next 20 seconds
+        const remaining = 95 - currentProgress;
+        const increment = remaining * 0.08; // Exponential decay
+        currentProgress = Math.min(95, currentProgress + Math.max(0.5, increment));
+        setProgress(Math.round(currentProgress));
+      }, 200);
+    } else {
+      // When processing completes
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+        progressIntervalRef.current = null;
+      }
+      // Jump to 100% briefly then reset
+      setProgress((prev) => {
+        if (prev > 0 && prev < 100) {
+          setTimeout(() => setProgress(0), 500);
+          return 100;
+        }
+        return prev;
+      });
+    }
+    
+    return () => {
+      if (progressIntervalRef.current) {
+        clearInterval(progressIntervalRef.current);
+      }
+    };
+  }, [processing]);
+
   // Keyboard shortcut: C to toggle comparison, Escape to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -142,7 +186,7 @@ export function VisualStage() {
 
   if (!started) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-900 to-black">
+      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-900 to-black ">
         <div className="text-center">
           <h1 className="text-2xl text-white mb-4">Visual DJ</h1>
           <button
@@ -220,9 +264,33 @@ export function VisualStage() {
       {/* Processing overlay */}
       {processing && (
         <div className="absolute inset-0 z-50 bg-black/80 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
+          <div className="flex flex-col items-center gap-6 w-80">
+            {/* Spinner */}
             <div className="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
-            <p className="text-zinc-400 text-lg">Processing AI Remix...</p>
+            
+            {/* Progress bar */}
+            <div className="w-full">
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-zinc-400 text-sm">Processing AI Remix...</p>
+                <span className="text-purple-400 font-mono text-lg font-bold">{progress}%</span>
+              </div>
+              <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-gradient-to-r from-purple-600 to-purple-400 transition-all duration-200 ease-out"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+            
+            {/* Status messages that change */}
+            <p className="text-zinc-500 text-xs">
+              {progress < 20 && "Analyzing images..."}
+              {progress >= 20 && progress < 40 && "Generating composition..."}
+              {progress >= 40 && progress < 60 && "Applying style transfer..."}
+              {progress >= 60 && progress < 80 && "Rendering details..."}
+              {progress >= 80 && progress < 95 && "Finalizing output..."}
+              {progress >= 95 && "Almost there..."}
+            </p>
           </div>
         </div>
       )}

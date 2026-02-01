@@ -5,14 +5,14 @@ import { MixerHUD } from "./MixerHUD";
 
 export function MainGrid() {
   return (
-    <div className="flex-1 flex overflow-hidden">
-      {/* Visual stage takes remaining space */}
-      <div className="flex-1 relative">
+    <div className="flex-1 relative overflow-hidden">
+      {/* Visual stage takes full area */}
+      <div className="absolute inset-0">
         <VisualStage />
       </div>
 
-      {/* HUD panel on the right */}
-      <div className="w-80 flex-shrink-0 bg-black/60 border-l border-white/10">
+      {/* HUD overlay on the right */}
+      <div className="absolute top-0 right-0 bottom-0 w-80 bg-black/60 backdrop-blur-sm border-l border-white/10 z-20 overflow-y-auto">
         <MixerHUD />
       </div>
     </div>

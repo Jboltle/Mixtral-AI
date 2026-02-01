@@ -99,12 +99,12 @@ export async function POST(request: NextRequest) {
       promptParts.push("Render as an oil painting with visible brushwork and impasto texture.");
     }
     
-    // Style spectrum (sketch → drawing → cartoon → anime)
+    // Style spectrum (sketch → normal → cartoon → anime)
     if (st < 0.25) {
       promptParts.push("Render in rough pencil sketch style with visible hatching, loose lines, and unfinished edges.");
-    } else if (st < 0.5) {
-      promptParts.push("Render as a detailed line drawing with clean outlines and subtle shading.");
-    } else if (st < 0.75) {
+    } else if (st < 0.6) {
+      // Normal - no special style instruction, let other parameters drive the look
+    } else if (st < 0.85) {
       promptParts.push("Render in vibrant cartoon style with bold outlines, flat colors, and exaggerated features.");
     } else {
       promptParts.push("Render in Japanese anime style with large expressive eyes, dynamic poses, cel shading, and vivid colors.");

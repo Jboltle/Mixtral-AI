@@ -62,8 +62,8 @@ function getStyleForComposition(v: number): string {
 
 function getStyleForStyle(v: number): string {
   if (v < 0.25) return "SKETCH";
-  if (v < 0.5) return "DRAWING";
-  if (v < 0.75) return "CARTOON";
+  if (v < 0.6) return "NORMAL";
+  if (v < 0.85) return "CARTOON";
   return "ANIME";
 }
 
